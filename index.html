@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="neon">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZoomBoard Pro — Bảng Giảng Dạy Trực Quan cho Zoom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@500;600;700&family=Lexend:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,500;0,600;0,700;1,500&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="sim-on">
+  <!-- TOP HEADER -->
+  <header id="topbar" class="panel-surface">
+    <div class="top-left">
+      <div class="brand-badge">
+        <span class="brand-dot"></span>
+        <span class="brand-title">ZoomBoard Pro</span>
+      </div>
+      <input
+        id="boardTitle"
+        class="board-title-input"
+        type="text"
+        value="Bài giảng mới"
+        aria-label="Tiêu đề bài giảng"
+        spellcheck="false"
+      />
+    </div>
+
+    <div class="top-right">
+      <button id="btnNewBoard" class="pill-btn" title="Tạo bảng trắng mới">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        <span>Bảng mới</span>
+      </button>
+
+      <button id="btnImportDirect" class="pill-btn" title="Nhập dự án từ tệp .JSON đã sao lưu">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>Nhập</span>
+      </button>
+
+      <button id="btnExportDirect" class="pill-btn" title="Xuất dự án ra tệp .JSON để sao lưu">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Xuất</span>
+      </button>
+
+      <button id="btnTimerToggle" class="pill-btn" title="Mở đồng hồ đếm ngược bài tập Zoom (C)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+        <span>Hẹn giờ</span>
+      </button>
+
+      <button id="btnSim" class="pill-btn sim-active" title="Bật/tắt chế độ tính chỉ số Funnel (S)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Chỉ số: Bật</span>
+      </button>
+
+      <button id="btnTheme" class="pill-btn" title="Chuyển nền Tối Neon / Bảng trắng (D)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span id="themeLabel">Bảng trắng</span>
+      </button>
+
+      <button id="btnExportPng" class="pill-btn" title="Xuất bảng thành ảnh PNG sắc nét 2x">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span>PNG</span>
+      </button>
+
+      <button id="btnSaveMenu" class="pill-btn accent-btn" title="Quản lý các dự án đã lưu trên trình duyệt">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span>Dự án</span>
+      </button>
+
+      <button id="btnPresent" class="pill-btn present-btn" title="Chế độ giảng bài Zoom — Ẩn thanh công cụ (T)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Ẩn tab</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- FUNNELYTICS LIVE KPI SUMMARY BAR -->
+  <section id="kpiBar" class="panel-surface" aria-label="Chỉ số phễu trực tiếp">
+    <div class="kpi-item">
+      <span class="kpi-lbl">Traffic</span>
+      <strong id="kpiTraffic" class="kpi-val cyan">0</strong>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-lbl">Đơn hàng</span>
+      <div class="kpi-val-row"><strong id="kpiOrders" class="kpi-val violet">0</strong><span id="kpiOrdersDelta" class="kpi-delta"></span></div>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-lbl">Chi phí Ads</span>
+      <strong id="kpiSpend" class="kpi-val amber">0đ</strong>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-lbl">Doanh thu</span>
+      <div class="kpi-val-row"><strong id="kpiRevenue" class="kpi-val green">0đ</strong><span id="kpiRevenueDelta" class="kpi-delta"></span></div>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-lbl">Lợi nhuận</span>
+      <div class="kpi-val-row"><strong id="kpiProfit" class="kpi-val">0đ</strong><span id="kpiProfitDelta" class="kpi-delta"></span></div>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-lbl">CPA</span>
+      <div class="kpi-val-row"><strong id="kpiCpa" class="kpi-val">0đ</strong><span id="kpiCpaDelta" class="kpi-delta"></span></div>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-lbl">ROAS</span>
+      <strong id="kpiRoas" class="kpi-val cyan">0x</strong>
+    </div>
+    <div class="kpi-item">
+      <span class="kpi-lbl">ROI</span>
+      <strong id="kpiRoi" class="kpi-val">0%</strong>
+    </div>
+    <button id="btnCompareAB" class="compare-btn" title="Khóa Kịch bản A rồi sửa số để so sánh chênh lệch Kịch bản B">So A/B</button>
+    <button id="btnCurrency" class="currency-btn" title="Đổi đơn vị tiền tệ VNĐ / USD">VNĐ</button>
+  </section>
+
+  <!-- FLOATING RESTORE BUTTON WHEN IN ZOOM PRESENTATION MODE -->
+  <div id="presentRestore" class="present-restore hidden">
+    <button id="btnQuickLaser" class="mini-pill" title="Tia Laser (L)">Laser</button>
+    <button id="btnQuickPen" class="mini-pill" title="Bút vẽ (P)">Bút</button>
+    <button id="btnQuickSelect" class="mini-pill" title="Chọn & Kéo (V)">Chọn</button>
+    <button id="btnExitPresent" class="mini-pill primary" title="Hiện lại thanh công cụ (T)">Hiện tab</button>
+  </div>
+
+  <!-- LEFT COMPONENT PALETTE (FUNNELYTICS 4 GROUPS) -->
+  <aside id="palette" class="panel-surface">
+    <div class="palette-head">
+      <span>Thành phần</span>
+      <button id="btnTogglePalette" class="icon-btn" title="Thu gọn bảng thành phần">‹</button>
+    </div>
+
+    <div class="palette-tabs">
+      <button class="ptab active" data-tab="white">Ô trắng</button>
+      <button class="ptab" data-tab="traffic">Traffic</button>
+      <button class="ptab" data-tab="pages">Pages</button>
+      <button class="ptab" data-tab="offer">Offer</button>
+    </div>
+
+    <div id="paletteList" class="palette-list"></div>
+
+    <div class="palette-tip">
+      <span>Kéo thả hoặc click để thêm. Kéo chấm tròn ở cạnh ô để nối mũi tên & nhập % chuyển đổi.</span>
+    </div>
+  </aside>
+
+  <button id="btnExpandPalette" class="expand-palette-btn panel-surface hidden" title="Mở bảng thành phần">›</button>
+
+  <!-- MAIN INTERACTIVE STAGE -->
+  <main id="viewport" aria-label="Bảng dạy Marketing">
+    <div id="stage">
+      <!-- LIGHTWEIGHT SVG LAYER (NO HEAVY BLUR FILTERS) -->
+      <svg id="arrowLayer" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow-cyan" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 11 6 L 1 10.5 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrow-violet" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 11 6 L 1 10.5 z" fill="#a855f7" />
+          </marker>
+          <marker id="arrow-pink" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 11 6 L 1 10.5 z" fill="#f43f5e" />
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 11 6 L 1 10.5 z" fill="#22c55e" />
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 1 1.5 L 11 6 L 1 10.5 z" fill="#f59e0b" />
+          </marker>
+        </defs>
+        <g id="arrowsGroup"></g>
+        <g id="guidesGroup"></g>
+        <path id="tempArrow" class="temp-arrow hidden" d="" />
+      </svg>
+
+      <!-- DOM LAYER FOR NODES -->
+      <div id="nodesLayer"></div>
+
+      <!-- ARROW LABELS & CR% LAYER -->
+      <div id="arrowLabelsLayer"></div>
+    </div>
+
+    <!-- VIEWPORT-SIZED DPR PEN CANVAS (4MB INSTEAD OF 41MB!) -->
+    <canvas id="drawCanvas"></canvas>
+
+    <!-- LASER POINTER OVERLAY CANVAS -->
+    <canvas id="laserCanvas"></canvas>
+
+    <!-- MULTI-SELECT MARQUEE BOX -->
+    <div id="marqueeBox" class="marquee-box hidden"></div>
+  </main>
+
+  <!-- ZOOM CLASS TIMER WIDGET -->
+  <div id="timerWidget" class="timer-widget panel-surface hidden" aria-label="Đồng hồ lớp học">
+    <div class="timer-head">
+      <span>⏱ Đồng hồ bài tập</span>
+      <button id="btnTimerClose" class="icon-btn" title="Đóng đồng hồ">✕</button>
+    </div>
+    <div id="timerDisplay" class="timer-display">05:00</div>
+    <div class="timer-presets">
+      <button class="timer-preset" data-sec="180">3p</button>
+      <button class="timer-preset active" data-sec="300">5p</button>
+      <button class="timer-preset" data-sec="600">10p</button>
+      <input id="timerCustomMin" class="timer-custom" type="number" min="1" max="90" value="5" title="Nhập số phút tùy chỉnh" />
+    </div>
+    <div class="timer-controls">
+      <button id="btnTimerStart" class="pill-btn accent-btn">Bắt đầu</button>
+      <button id="btnTimerReset" class="pill-btn">Đặt lại</button>
+    </div>
+  </div>
+
+  <!-- RICH TEXT FORMAT BAR (VISIBLE WHEN EDITING TEXT IN NODES) -->
+  <div id="textFormatBar" class="panel-surface hidden" aria-label="Định dạng chữ">
+    <select id="tfFont" class="tf-select" title="Chọn phông chữ tiếng Việt">
+      <option value="'Be Vietnam Pro', sans-serif">Be Vietnam Pro</option>
+      <option value="'Lexend', sans-serif">Lexend</option>
+      <option value="'Montserrat', sans-serif">Montserrat</option>
+      <option value="'Merriweather', serif">Merriweather</option>
+      <option value="'Patrick Hand', cursive">Patrick Hand</option>
+      <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
+    </select>
+    <div class="tf-size-stepper" title="Cỡ chữ tùy chỉnh (10–96px)">
+      <button id="tfSizeDec" class="tf-step-btn" type="button">−</button>
+      <input id="tfSize" class="tf-size-input" type="number" min="10" max="96" value="15" aria-label="Cỡ chữ px" />
+      <button id="tfSizeInc" class="tf-step-btn" type="button">+</button>
+    </div>
+    <span class="ctx-sep"></span>
+    <button class="tf-btn" data-cmd="bold" title="In đậm (Ctrl/Cmd + B)"><b>B</b></button>
+    <button class="tf-btn" data-cmd="italic" title="In nghiêng (Ctrl/Cmd + I)"><i>I</i></button>
+    <button class="tf-btn" data-cmd="underline" title="Gạch chân (Ctrl/Cmd + U)"><u>U</u></button>
+    <button class="tf-btn" data-cmd="strikeThrough" title="Gạch ngang"><s>S</s></button>
+    <span class="ctx-sep"></span>
+    <button class="tf-btn" data-cmd="insertUnorderedList" title="Chấm đầu dòng">•≡</button>
+    <button class="tf-btn" data-cmd="insertOrderedList" title="Danh sách đánh số">1.≡</button>
+    <span class="ctx-sep"></span>
+    <button class="tf-btn" data-cmd="justifyLeft" title="Căn trái">⬱</button>
+    <button class="tf-btn" data-cmd="justifyCenter" title="Căn giữa">≡</button>
+    <button class="tf-btn" data-cmd="justifyRight" title="Căn phải">⇶</button>
+    <span class="ctx-sep"></span>
+    <div class="tf-colors" title="Màu chữ">
+      <span class="bar-lbl">Chữ:</span>
+      <button class="tf-color" data-hex="#0f172a" style="--c:#0f172a" title="Đen"></button>
+      <button class="tf-color" data-hex="#e11d48" style="--c:#e11d48" title="Đỏ"></button>
+      <button class="tf-color" data-hex="#0284c7" style="--c:#0284c7" title="Xanh dương"></button>
+      <button class="tf-color" data-hex="#15803d" style="--c:#15803d" title="Xanh lá"></button>
+      <button class="tf-color" data-hex="#ffffff" style="--c:#ffffff" title="Trắng"></button>
+      <label class="color-wheel-wrap" title="Chọn màu chữ tùy ý từ bảng màu">
+        <input id="tfColorPicker" type="color" value="#0f172a" />
+        <span>🎨</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- RIGHT-CLICK CONTEXT MENU -->
+  <div id="ctxMenu" class="ctx-menu panel-surface hidden" role="menu"></div>
+
+  <!-- FLOATING CONTEXT BAR (LABELED BACKGROUND & BORDER PICKERS) -->
+  <div id="contextBar" class="panel-surface hidden">
+    <div class="ctx-group" id="ctxBgGroup" title="Đổi màu nền thẻ">
+      <span class="bar-lbl">Nền:</span>
+      <button class="bg-swatch transparent-swatch" data-bg="transparent" title="Không màu (Trong suốt)"></button>
+      <button class="bg-swatch" data-bg="#ffffff" style="--c:#ffffff" title="Trắng"></button>
+      <button class="bg-swatch" data-bg="#fef9c3" style="--c:#fef9c3" title="Vàng nhạt"></button>
+      <button class="bg-swatch" data-bg="#e0f2fe" style="--c:#e0f2fe" title="Xanh nhạt"></button>
+      <button class="bg-swatch" data-bg="#ffe4e6" style="--c:#ffe4e6" title="Hồng nhạt"></button>
+      <button class="bg-swatch" data-bg="#dcfce7" style="--c:#dcfce7" title="Xanh lá nhạt"></button>
+      <button class="bg-swatch" data-bg="#f3e8ff" style="--c:#f3e8ff" title="Tím nhạt"></button>
+      <button class="bg-swatch" data-bg="#131126" style="--c:#131126" title="Tối Neon"></button>
+      <label class="color-wheel-wrap" title="Bảng màu nền tùy chọn">
+        <input id="ctxBgPicker" type="color" value="#ffffff" />
+        <span>🎨</span>
+      </label>
+    </div>
+    <span class="ctx-sep" id="ctxBgSep"></span>
+    <div class="ctx-group" id="ctxColors" title="Đổi màu viền / mũi tên">
+      <span class="bar-lbl">Viền:</span>
+      <button class="swatch" data-color="cyan" style="--c:#38bdf8" title="Xanh dương"></button>
+      <button class="swatch" data-color="violet" style="--c:#a855f7" title="Tím"></button>
+      <button class="swatch" data-color="pink" style="--c:#f43f5e" title="Hồng"></button>
+      <button class="swatch" data-color="green" style="--c:#22c55e" title="Xanh lá"></button>
+      <button class="swatch" data-color="amber" style="--c:#f59e0b" title="Vàng cam"></button>
+      <label class="color-wheel-wrap" title="Bảng màu viền tùy chọn">
+        <input id="ctxBorderPicker" type="color" value="#38bdf8" />
+        <span>🎨</span>
+      </label>
+    </div>
+    <span class="ctx-sep"></span>
+    <div id="ctxAlignGroup" class="ctx-group hidden" title="Căn thẳng hàng các thẻ đang chọn">
+      <button id="btnAlignLeft" class="ctx-btn" title="Căn thẳng mép trái">⫷</button>
+      <button id="btnAlignCenterH" class="ctx-btn" title="Căn giữa theo chiều dọc (thẳng trục đứng)">⫶</button>
+      <button id="btnAlignTop" class="ctx-btn" title="Căn thẳng mép trên">⊤</button>
+      <button id="btnAlignCenterV" class="ctx-btn" title="Căn giữa theo chiều ngang (thẳng trục ngang)">⫵</button>
+      <button id="btnDistH" class="ctx-btn" title="Giãn đều chiều ngang">⫴</button>
+      <button id="btnDistV" class="ctx-btn" title="Giãn đều chiều dọc">☰</button>
+      <span class="ctx-sep"></span>
+    </div>
+    <button id="ctxRevealLines" class="ctx-btn hidden" title="Che từng dòng — click từng dòng để lật đáp án trên Zoom">👁 Từng dòng</button>
+    <button id="ctxRevealToggle" class="ctx-btn hidden" title="Che / Mở toàn bộ nội dung">👁 Che hết</button>
+    <button id="ctxHighlightToggle" class="ctx-btn hidden" title="Bật / Tắt nền dạ quang cho chữ tự do">🖍 Dạ quang</button>
+    <button id="ctxBiDirToggle" class="ctx-btn hidden" title="Chuyển mũi tên 1 chiều ↔ 2 chiều (2 hàng 2 màu)">↔ 2 chiều</button>
+    <button id="ctxFlowToggle" class="ctx-btn hidden" title="Bật/tắt hiệu ứng dòng chảy">Dòng chảy</button>
+    <button id="ctxDuplicate" class="ctx-btn" title="Nhân đôi (Ctrl/Cmd + D)">Nhân đôi</button>
+    <button id="ctxDelete" class="ctx-btn danger" title="Xóa (Delete)">Xóa</button>
+  </div>
+
+  <!-- PEN SUB-TOOLBAR -->
+  <div id="penBar" class="panel-surface hidden">
+    <div class="pen-colors">
+      <button class="pen-swatch active" data-hex="#38bdf8" style="--c:#38bdf8" title="Cyan Neon"></button>
+      <button class="pen-swatch" data-hex="#facc15" style="--c:#facc15" title="Vàng sáng"></button>
+      <button class="pen-swatch" data-hex="#f43f5e" style="--c:#f43f5e" title="Hồng Neon"></button>
+      <button class="pen-swatch" data-hex="#4ade80" style="--c:#4ade80" title="Xanh lá"></button>
+      <button class="pen-swatch" data-hex="#ffffff" style="--c:#ffffff" title="Trắng"></button>
+      <button class="pen-swatch" data-hex="#0f172a" style="--c:#0f172a" title="Đen (dùng trên ô trắng)"></button>
+    </div>
+    <span class="ctx-sep"></span>
+    <div class="pen-sizes">
+      <button class="size-btn" data-size="3" title="Nét mảnh">S</button>
+      <button class="size-btn active" data-size="5" title="Nét vừa">M</button>
+      <button class="size-btn" data-size="10" title="Nét đậm">L</button>
+    </div>
+    <span class="ctx-sep"></span>
+    <button id="btnClearStrokes" class="ctx-btn danger" title="Xóa toàn bộ nét vẽ bút">Xóa nét bút</button>
+  </div>
+
+  <!-- BOTTOM FLOATING TOOLBAR -->
+  <nav id="toolbar" class="panel-surface" aria-label="Công cụ bảng dạy">
+    <button class="tool-btn active" data-tool="select" title="Chọn, kéo thả & sửa chữ (V)">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 8-7 2-3 7-4-17z"/></svg>
+      <span>Chọn</span>
+    </button>
+
+    <button class="tool-btn" data-tool="whitebox" title="Tạo nhanh Ô trắng viết chữ (W)">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="14" y2="13"/></svg>
+      <span>Ô trắng</span>
+    </button>
+
+    <button class="tool-btn" data-tool="text" title="Chèn Chữ tự do bất kỳ đâu trên bảng (X)">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+      <span>Chữ (X)</span>
+    </button>
+
+    <button class="tool-btn" data-tool="arrow" title="Nối mũi tên dòng chảy (A)">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19L19 5"/><polyline points="11 5 19 5 19 13"/></svg>
+      <span>Mũi tên</span>
+    </button>
+
+    <button class="tool-btn" data-tool="pen" title="Bút vẽ tự do (P)">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span>Bút vẽ</span>
+    </button>
+
+    <button class="tool-btn" data-tool="highlighter" title="Bút dạ quang (H)">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+      <span>Dạ quang</span>
+    </button>
+
+    <button class="tool-btn" data-tool="laser" title="Tia Laser chỉ điểm Zoom (L)">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+      <span>Laser</span>
+    </button>
+
+    <button class="tool-btn" data-tool="pan" title="Di chuyển bảng (hoặc giữ Space)">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+      <span>Kéo bảng</span>
+    </button>
+
+    <span class="tb-sep"></span>
+
+    <button id="btnUndo" class="tool-btn compact" title="Hoàn tác (Ctrl/Cmd + Z)">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+    </button>
+
+    <button id="btnRedo" class="tool-btn compact" title="Làm lại (Ctrl/Cmd + Shift + Z)">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+    </button>
+
+    <button id="btnZoomOut" class="tool-btn compact" title="Thu nhỏ (-)">−</button>
+    <span id="zoomLabel" class="zoom-label" title="Click để căn vừa màn hình">100%</span>
+    <button id="btnZoomIn" class="tool-btn compact" title="Phóng to (+)">+</button>
+
+    <button id="btnHelp" class="tool-btn compact" title="Phím tắt (?)">?</button>
+  </nav>
+
+  <!-- MODAL: SAVE / LOAD PROJECTS -->
+  <div id="modalSave" class="modal-backdrop hidden">
+    <div class="modal-card panel-surface">
+      <div class="modal-head">
+        <div>
+          <h2>Lưu & Quản lý dự án (Lưu cục bộ)</h2>
+          <p>Mỗi trình duyệt tự tạo 1 phiên riêng, lưu 100% trên máy của bạn (không gửi lên server). Có thể xuất tệp JSON để sao lưu hoặc chuyển máy.</p>
+        </div>
+        <button class="icon-btn close-modal" data-close="modalSave">✕</button>
+      </div>
+      <div class="save-actions">
+        <div class="save-row">
+          <input id="lessonNameInput" type="text" placeholder="Đặt tên bài giảng (vd: Phễu bán khóa học K12)..." />
+          <button id="btnSaveLesson" class="pill-btn accent-btn">Lưu mới</button>
+        </div>
+        <div class="save-row">
+          <button id="btnExportJson" class="pill-btn">Xuất tệp .JSON</button>
+          <button id="btnImportJson" class="pill-btn">Nhập tệp .JSON</button>
+          <input id="fileImportJson" type="file" accept="application/json" class="hidden" />
+          <button id="btnClearBoard" class="pill-btn danger-btn">Xóa trắng bảng</button>
+        </div>
+      </div>
+      <div class="saved-section">
+        <h3>Bài giảng đã lưu</h3>
+        <div id="savedLessonsList" class="saved-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HELP & SHORTCUTS -->
+  <div id="modalHelp" class="modal-backdrop hidden">
+    <div class="modal-card panel-surface">
+      <div class="modal-head">
+        <div>
+          <h2>Phím tắt giảng bài nhanh trên Zoom</h2>
+          <p>Thao tác siêu mượt 60fps với phím tắt.</p>
+        </div>
+        <button class="icon-btn close-modal" data-close="modalHelp">✕</button>
+      </div>
+      <div class="shortcuts-grid">
+        <div><kbd>V</kbd> Chọn, kéo thả & sửa chữ</div>
+        <div><kbd>W</kbd> Click tạo Ô trắng viết chữ</div>
+        <div><kbd>A</kbd> Nối mũi tên & tỷ lệ %</div>
+        <div><kbd>P</kbd> Bút vẽ tự do</div>
+        <div><kbd>H</kbd> Bút dạ quang</div>
+        <div><kbd>L</kbd> Tia Laser chỉ điểm Zoom</div>
+        <div><kbd>S</kbd> Bật / Tắt chế độ Tính chỉ số</div>
+        <div><kbd>T</kbd> Ẩn / Hiện thanh công cụ (Zoom)</div>
+        <div><kbd>D</kbd> Đổi nền Tối Neon / Bảng trắng</div>
+        <div><kbd>X</kbd> Chèn Chữ tự do (Text)</div>
+        <div><kbd>Space</kbd> Giữ để kéo di chuyển bảng</div>
+        <div><kbd>Ctrl/Cmd + Z</kbd> Hoàn tác</div>
+        <div><kbd>Ctrl/Cmd + V</kbd> Dán ảnh trực tiếp lên bảng</div>
+        <div><kbd>C</kbd> Mở đồng hồ đếm ngược bài tập</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
