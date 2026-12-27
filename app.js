@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227i';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227i';
+import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227j';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227j';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -36,6 +36,7 @@ const state = {
   zoom: 1,
 };
 
+let activeProjectId = null;
 let activeTool = 'select'; // select | whitebox | text | arrow | pen | highlighter | eraser | laser | pan
 let selected = null;       // { type: 'node' | 'arrow' | 'stroke', id: string }
 const selectedIds = new Set(); // Multi-select node IDs
@@ -363,26 +364,43 @@ function isEditingText() {
 }
 
 let autosaveTimer = null;
+function buildCurrentProjectPayload() {
+  return {
+    theme: state.theme,
+    simEnabled: state.simEnabled,
+    currency: state.currency,
+    title: state.title || 'Bài giảng mới',
+    nodes: state.nodes,
+    arrows: state.arrows,
+    strokes: state.strokes,
+  };
+}
+
+function saveActiveProjectNow() {
+  if (!activeProjectId || document.body.classList.contains('on-home')) return;
+  const payload = buildCurrentProjectPayload();
+  const projects = getSavedLessons();
+  const nowStr = new Date().toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+  const idx = projects.findIndex((p) => p.id === activeProjectId);
+  const entry = {
+    id: activeProjectId,
+    name: payload.title,
+    savedAt: nowStr,
+    data: payload,
+  };
+  if (idx >= 0) projects[idx] = entry;
+  else projects.unshift(entry);
+  saveLessonsList(projects);
+  try {
+    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage quota
+  }
+}
+
 function scheduleAutosave() {
   clearTimeout(autosaveTimer);
-  autosaveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(
-        AUTOSAVE_KEY,
-        JSON.stringify({
-          theme: state.theme,
-          simEnabled: state.simEnabled,
-          currency: state.currency,
-          title: state.title,
-          nodes: state.nodes,
-          arrows: state.arrows,
-          strokes: state.strokes,
-        })
-      );
-    } catch {
-      // ignore storage quota
-    }
-  }, 250);
+  autosaveTimer = setTimeout(saveActiveProjectNow, 280);
 }
 
 function pushHistory() {
@@ -3565,7 +3583,19 @@ function exportProjectJson() {
 function getSavedLessons() {
   try {
     const parsed = safeJsonParse(localStorage.getItem(LESSONS_KEY) || '[]');
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    let mutated = false;
+    const normalized = parsed
+      .filter((p) => p && typeof p === 'object')
+      .map((p) => {
+        if (!p.id) {
+          mutated = true;
+          return { ...p, id: uid('proj') };
+        }
+        return p;
+      });
+    if (mutated) saveLessonsList(normalized);
+    return normalized;
   } catch {
     return [];
   }
@@ -3573,7 +3603,7 @@ function getSavedLessons() {
 
 function saveLessonsList(lessons) {
   try {
-    localStorage.setItem(LESSONS_KEY, JSON.stringify(lessons.slice(0, 25)));
+    localStorage.setItem(LESSONS_KEY, JSON.stringify(lessons.slice(0, 40)));
     return true;
   } catch {
     showToast('Bộ nhớ trình duyệt đầy — hãy xuất tệp .JSON để sao lưu');
@@ -3581,63 +3611,319 @@ function saveLessonsList(lessons) {
   }
 }
 
-function renderSavedLessons() {
-  const list = $('savedLessonsList');
-  const lessons = getSavedLessons();
-  list.innerHTML = '';
-  if (!lessons.length) {
-    const empty = document.createElement('div');
-    empty.style.cssText = 'font-size:12px;color:var(--text-muted);padding:6px 0;';
-    empty.textContent = 'Chưa có dự án nào được lưu.';
-    list.appendChild(empty);
-    return;
-  }
-  lessons.forEach((item, idx) => {
-    const row = document.createElement('div');
-    row.className = 'saved-item';
+function buildProjectMinimapSvg(data) {
+  const nodes = Array.isArray(data?.nodes) ? data.nodes : [];
+  if (!nodes.length) return null;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 240 132');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
-    const info = document.createElement('div');
-    info.className = 'saved-item-info';
-    const nameEl = document.createElement('span');
-    nameEl.className = 'saved-item-name';
-    nameEl.textContent = String(item.name || 'Không tên');
-    const dateEl = document.createElement('span');
-    dateEl.className = 'saved-item-date';
-    dateEl.textContent = `${item.savedAt || ''} • ${Array.isArray(item.data?.nodes) ? item.data.nodes.length : 0} khối`;
-    info.append(nameEl, dateEl);
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const n of nodes) {
+    const x = Number(n.x) || 0;
+    const y = Number(n.y) || 0;
+    const w = Math.max(40, Number(n.w) || 180);
+    const h = Math.max(30, Number(n.h) || 90);
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x + w > maxX) maxX = x + w;
+    if (y + h > maxY) maxY = y + h;
+  }
+
+  const bw = Math.max(120, maxX - minX);
+  const bh = Math.max(80, maxY - minY);
+  const pad = 16;
+  const scale = Math.min((240 - pad * 2) / bw, (132 - pad * 2) / bh);
+  const ox = (240 - bw * scale) / 2 - minX * scale;
+  const oy = (132 - bh * scale) / 2 - minY * scale;
+
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  const arrows = Array.isArray(data?.arrows) ? data.arrows : [];
+  for (const a of arrows) {
+    const fn = nodeMap.get(a.from);
+    const tn = nodeMap.get(a.to);
+    if (!fn || !tn) continue;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', String(Math.round((fn.x + (fn.w || 180) / 2) * scale + ox)));
+    line.setAttribute('y1', String(Math.round((fn.y + (fn.h || 90) / 2) * scale + oy)));
+    line.setAttribute('x2', String(Math.round((tn.x + (tn.w || 180) / 2) * scale + ox)));
+    line.setAttribute('y2', String(Math.round((tn.y + (tn.h || 90) / 2) * scale + oy)));
+    line.setAttribute('stroke', sanitizeColor(a.customColor, ACCENT_HEX[a.color] || '#38bdf8'));
+    line.setAttribute('stroke-width', '1.4');
+    line.setAttribute('stroke-opacity', '0.7');
+    svg.appendChild(line);
+  }
+
+  const isNeon = data?.theme === 'neon';
+  for (const n of nodes) {
+    const rx = Math.round((Number(n.x) || 0) * scale + ox);
+    const ry = Math.round((Number(n.y) || 0) * scale + oy);
+    const rw = Math.max(8, Math.round((Number(n.w) || 180) * scale));
+    const rh = Math.max(6, Math.round((Number(n.h) || 90) * scale));
+    const stroke = sanitizeColor(n.customBorder, ACCENT_HEX[n.color] || '#38bdf8');
+    const fill = n.customBg && n.customBg !== 'transparent'
+      ? sanitizeColor(n.customBg, '#ffffff')
+      : (isNeon ? '#1e1b38' : '#ffffff');
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', String(rx));
+    rect.setAttribute('y', String(ry));
+    rect.setAttribute('width', String(rw));
+    rect.setAttribute('height', String(rh));
+    rect.setAttribute('rx', '3');
+    rect.setAttribute('fill', fill);
+    rect.setAttribute('stroke', stroke === 'transparent' ? '#94a3b8' : stroke);
+    rect.setAttribute('stroke-width', '1.2');
+    svg.appendChild(rect);
+  }
+  return svg;
+}
+
+function openProjectById(projId) {
+  const projects = getSavedLessons();
+  const item = projects.find((p) => p.id === projId);
+  if (!item) return;
+  const valid = validateProjectPayload(item.data) || {
+    theme: 'white',
+    simEnabled: false,
+    currency: 'VND',
+    title: item.name || 'Bài giảng mới',
+    nodes: [],
+    arrows: [],
+    strokes: [],
+  };
+
+  activeProjectId = item.id;
+  document.body.classList.remove('on-home');
+  resizeOverlayCanvases();
+
+  state.currency = valid.currency;
+  $('btnCurrency').textContent = state.currency === 'VND' ? 'VNĐ' : 'USD';
+  resetSimBaseline();
+  setTheme(valid.theme);
+  setSimEnabled(valid.simEnabled);
+  state.title = item.name || valid.title || 'Bài giảng mới';
+  state.nodes = valid.nodes;
+  state.arrows = valid.arrows;
+  state.strokes = valid.strokes;
+  boardTitleInput.value = state.title;
+  selected = null;
+  selectedIds.clear();
+  historyStack = [];
+  redoStack = [];
+  renderAll();
+  if (state.nodes.length) {
+    fitBoardToView();
+  } else {
+    state.zoom = 1;
+    state.pan = { x: 0, y: 0 };
+    applyStageTransformImmediate();
+  }
+  pushHistory();
+}
+
+function createAndOpenNewProject(initialPayload = null, customName = '') {
+  const projects = getSavedLessons();
+  const baseName = customName || initialPayload?.title || `Dự án ${projects.length + 1}`;
+  const data = initialPayload || {
+    theme: 'white',
+    simEnabled: false,
+    currency: 'VND',
+    title: baseName,
+    nodes: [],
+    arrows: [],
+    strokes: [],
+  };
+  data.title = baseName;
+  const newProj = {
+    id: uid('proj'),
+    name: baseName,
+    savedAt: new Date().toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }),
+    data,
+  };
+  projects.unshift(newProj);
+  if (!saveLessonsList(projects)) return;
+  openProjectById(newProj.id);
+}
+
+function goHome() {
+  clearTimeout(autosaveTimer);
+  saveActiveProjectNow();
+  if (document.body.classList.contains('presenting')) togglePresentation(false);
+  closeCtxMenu();
+  closeEmojiPicker();
+  $('exportMenu')?.classList.add('hidden');
+  activeProjectId = null;
+  document.body.classList.add('on-home');
+  renderHomeGallery($('homeSearch')?.value || '');
+}
+
+function renderHomeGallery(filterText = '') {
+  const grid = $('homeGallery');
+  const statsEl = $('homeStats');
+  if (!grid) return;
+  const allProjects = getSavedLessons();
+  const q = filterText.trim().toLowerCase();
+  const filtered = q
+    ? allProjects.filter((p) => String(p.name || '').toLowerCase().includes(q))
+    : allProjects;
+
+  if (statsEl) {
+    statsEl.textContent = allProjects.length
+      ? `${allProjects.length} dự án đang lưu cục bộ trên trình duyệt này (100% riêng tư, không gửi server).`
+      : 'Chưa có dự án nào — bấm "Dự án mới" để bắt đầu bảng giảng dạy đầu tiên.';
+  }
+
+  grid.innerHTML = '';
+  const frag = document.createDocumentFragment();
+
+  // First card: Quick create new project
+  if (!q) {
+    const newCard = document.createElement('div');
+    newCard.className = 'proj-card proj-card-new';
+    const plus = document.createElement('div');
+    plus.className = 'proj-new-icon';
+    plus.textContent = '+';
+    const lbl = document.createElement('strong');
+    lbl.textContent = 'Tạo dự án mới';
+    const sub = document.createElement('span');
+    sub.style.fontSize = '12px';
+    sub.style.color = '#64748b';
+    sub.textContent = 'Bảng trắng vô hạn cho Zoom';
+    newCard.append(plus, lbl, sub);
+    newCard.addEventListener('click', () => createAndOpenNewProject());
+    frag.appendChild(newCard);
+  }
+
+  filtered.forEach((proj) => {
+    const card = document.createElement('div');
+    card.className = 'proj-card';
+
+    const thumb = document.createElement('div');
+    thumb.className = `proj-thumb${proj.data?.theme === 'neon' ? ' is-neon' : ''}`;
+    const miniSvg = buildProjectMinimapSvg(proj.data);
+    if (miniSvg) {
+      thumb.appendChild(miniSvg);
+    } else {
+      const empty = document.createElement('span');
+      empty.className = 'proj-thumb-empty';
+      empty.textContent = 'Bảng trắng trống';
+      thumb.appendChild(empty);
+    }
+
+    const body = document.createElement('div');
+    body.className = 'proj-body';
+
+    const titleRow = document.createElement('div');
+    titleRow.className = 'proj-title-row';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'proj-title';
+    titleEl.textContent = String(proj.name || 'Không tên');
+    titleRow.appendChild(titleEl);
+
+    const meta = document.createElement('div');
+    meta.className = 'proj-meta';
+    const nodeCount = Array.isArray(proj.data?.nodes) ? proj.data.nodes.length : 0;
+    const countSpan = document.createElement('span');
+    countSpan.textContent = `${nodeCount} phần tử`;
+    const dateSpan = document.createElement('span');
+    dateSpan.textContent = proj.savedAt || '';
+    meta.append(countSpan, dateSpan);
 
     const acts = document.createElement('div');
-    acts.className = 'saved-item-actions';
-    const openBtn = document.createElement('button');
-    openBtn.className = 'ctx-btn';
-    openBtn.textContent = 'Mở';
-    openBtn.addEventListener('click', () => {
-      const valid = validateProjectPayload(item.data);
-      if (!valid) return showToast('Dữ liệu dự án không hợp lệ');
-      state.currency = valid.currency;
-      $('btnCurrency').textContent = state.currency === 'VND' ? 'VNĐ' : 'USD';
-      resetSimBaseline();
-      setTheme(valid.theme);
-      setSimEnabled(valid.simEnabled);
-      applySnapshot(valid);
-      if (state.nodes.length) fitBoardToView();
-      pushHistory();
-      $('modalSave').classList.add('hidden');
-      showToast(`Đã mở dự án: ${item.name}`);
-    });
-    const delBtn = document.createElement('button');
-    delBtn.className = 'ctx-btn danger';
-    delBtn.textContent = 'Xóa';
-    delBtn.addEventListener('click', () => {
-      lessons.splice(idx, 1);
-      saveLessonsList(lessons);
-      renderSavedLessons();
-    });
-    acts.append(openBtn, delBtn);
+    acts.className = 'proj-actions';
 
-    row.append(info, acts);
-    list.appendChild(row);
+    const renameBtn = document.createElement('button');
+    renameBtn.className = 'proj-act-btn';
+    renameBtn.textContent = 'Sửa tên';
+    renameBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'proj-title-input';
+      inp.value = proj.name || '';
+      titleRow.innerHTML = '';
+      titleRow.appendChild(inp);
+      inp.focus();
+      inp.select();
+
+      const commitRename = () => {
+        const nextName = inp.value.trim() || proj.name || 'Bài giảng mới';
+        const list = getSavedLessons();
+        const target = list.find((p) => p.id === proj.id);
+        if (target) {
+          target.name = nextName;
+          if (target.data) target.data.title = nextName;
+          saveLessonsList(list);
+        }
+        renderHomeGallery($('homeSearch')?.value || '');
+      };
+      inp.addEventListener('click', (ev) => ev.stopPropagation());
+      inp.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); }
+        else if (ev.key === 'Escape') {
+          ev.stopPropagation();
+          renderHomeGallery($('homeSearch')?.value || '');
+        }
+      });
+      inp.addEventListener('blur', commitRename);
+    });
+
+    const dupBtn = document.createElement('button');
+    dupBtn.className = 'proj-act-btn';
+    dupBtn.textContent = 'Nhân bản';
+    dupBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const list = getSavedLessons();
+      const copyName = `${proj.name || 'Dự án'} (Bản sao)`;
+      const copyData = clone(proj.data || {});
+      copyData.title = copyName;
+      list.unshift({
+        id: uid('proj'),
+        name: copyName,
+        savedAt: new Date().toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }),
+        data: copyData,
+      });
+      if (saveLessonsList(list)) {
+        renderHomeGallery($('homeSearch')?.value || '');
+        showToast(`Đã nhân bản: ${copyName}`);
+      }
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'proj-act-btn danger';
+    delBtn.textContent = 'Xóa';
+    let armed = false;
+    let armTimer = null;
+    delBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!armed) {
+        armed = true;
+        delBtn.textContent = 'Xóa thật?';
+        delBtn.classList.add('confirm-del');
+        armTimer = setTimeout(() => {
+          armed = false;
+          delBtn.textContent = 'Xóa';
+          delBtn.classList.remove('confirm-del');
+        }, 2800);
+        return;
+      }
+      clearTimeout(armTimer);
+      const list = getSavedLessons().filter((p) => p.id !== proj.id);
+      saveLessonsList(list);
+      renderHomeGallery($('homeSearch')?.value || '');
+      showToast('Đã xóa dự án');
+    });
+
+    acts.append(renameBtn, dupBtn, delBtn);
+    body.append(titleRow, meta, acts);
+    card.append(thumb, body);
+
+    card.addEventListener('click', () => openProjectById(proj.id));
+    frag.appendChild(card);
   });
+
+  grid.appendChild(frag);
 }
 
 // =========================================================
@@ -4416,11 +4702,10 @@ function bindEvents() {
     exportBoardToPng();
   });
   $('btnTheme').addEventListener('click', () => setTheme(state.theme === 'neon' ? 'white' : 'neon'));
-  $('btnSaveMenu').addEventListener('click', () => {
-    $('lessonNameInput').value = state.title;
-    renderSavedLessons();
-    $('modalSave').classList.remove('hidden');
-  });
+  $('btnHome').addEventListener('click', goHome);
+  $('btnHomeNew').addEventListener('click', () => createAndOpenNewProject());
+  $('btnHomeImport').addEventListener('click', () => $('fileImportJson').click());
+  $('homeSearch').addEventListener('input', (e) => renderHomeGallery(e.target.value));
   $('btnPresent').addEventListener('click', () => togglePresentation(true));
 
   $('btnExitPresent').addEventListener('click', () => togglePresentation(false));
@@ -4580,31 +4865,6 @@ function bindEvents() {
     showToast('Đã xóa toàn bộ nét vẽ bút');
   });
 
-  $('btnSaveLesson').addEventListener('click', () => {
-    const name = $('lessonNameInput').value.trim() || state.title || 'Dự án không tên';
-    const lessons = getSavedLessons();
-    lessons.unshift({
-      name,
-      savedAt: new Date().toLocaleString('vi-VN'),
-      data: clone({
-        theme: state.theme,
-        simEnabled: state.simEnabled,
-        currency: state.currency,
-        title: state.title,
-        nodes: state.nodes,
-        arrows: state.arrows,
-        strokes: state.strokes,
-      }),
-    });
-    if (saveLessonsList(lessons)) {
-      renderSavedLessons();
-      showToast(`Đã lưu: ${name}`);
-    }
-  });
-
-  $('btnExportJson').addEventListener('click', exportProjectJson);
-
-  $('btnImportJson').addEventListener('click', () => $('fileImportJson').click());
   $('fileImportJson').addEventListener('change', (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -4614,27 +4874,26 @@ function bindEvents() {
         const parsed = safeJsonParse(String(reader.result));
         const valid = validateProjectPayload(parsed);
         if (!valid) throw new Error('invalid');
-        state.currency = valid.currency;
-        $('btnCurrency').textContent = state.currency === 'VND' ? 'VNĐ' : 'USD';
-        resetSimBaseline();
-        setTheme(valid.theme);
-        setSimEnabled(valid.simEnabled);
-        applySnapshot(valid);
-        if (state.nodes.length) fitBoardToView();
-        pushHistory();
-        $('modalSave').classList.add('hidden');
-        showToast('Đã khôi phục dự án thành công');
+        if (document.body.classList.contains('on-home') || !activeProjectId) {
+          createAndOpenNewProject(valid, valid.title || file.name.replace(/\.json$/i, ''));
+        } else {
+          state.currency = valid.currency;
+          $('btnCurrency').textContent = state.currency === 'VND' ? 'VNĐ' : 'USD';
+          resetSimBaseline();
+          setTheme(valid.theme);
+          setSimEnabled(valid.simEnabled);
+          applySnapshot(valid);
+          if (state.nodes.length) fitBoardToView();
+          pushHistory();
+          saveActiveProjectNow();
+        }
+        showToast('Đã nhập dự án thành công');
       } catch {
         showToast('Tệp JSON không hợp lệ');
       }
     };
     reader.readAsText(file);
     e.target.value = '';
-  });
-
-  $('btnClearBoard').addEventListener('click', () => {
-    startNewBlankBoard(false);
-    $('modalSave').classList.add('hidden');
   });
 
   // Rich Text Format Bar controls (preserve selection via mousedown preventDefault)
@@ -4991,6 +5250,7 @@ function bindEvents() {
   });
 
   window.addEventListener('keydown', (e) => {
+    if (document.body.classList.contains('on-home')) return;
     if (e.code === 'Space' && !isEditingText()) {
       spacePressed = true;
       viewport.classList.add('tool-pan');
@@ -5088,6 +5348,7 @@ function bindEvents() {
   });
 
   window.addEventListener('resize', resizeOverlayCanvases);
+  window.addEventListener('pagehide', saveActiveProjectNow);
 }
 
 // =========================================================
@@ -5104,38 +5365,27 @@ function init() {
     $('btnExpandPalette').classList.remove('hidden');
   }
 
-  let loaded = false;
+  // Migrate any legacy AUTOSAVE_KEY board into local Gallery projects once so user loses nothing
   try {
+    const projects = getSavedLessons();
     const rawSaved = localStorage.getItem(AUTOSAVE_KEY);
     const saved = rawSaved ? validateProjectPayload(safeJsonParse(rawSaved)) : null;
-    if (saved) {
-      state.theme = saved.theme || 'neon';
-      state.simEnabled = saved.simEnabled !== false;
-      state.currency = saved.currency || 'VND';
-      state.title = saved.title || state.title;
-      state.nodes = saved.nodes;
-      state.arrows = saved.arrows || [];
-      state.strokes = saved.strokes || [];
-      boardTitleInput.value = state.title;
-      $('btnCurrency').textContent = state.currency === 'VND' ? 'VNĐ' : 'USD';
-      setTheme(state.theme);
-      setSimEnabled(state.simEnabled);
-      renderAll();
-      if (state.nodes.length) fitBoardToView();
-      loaded = true;
+    if (saved && saved.nodes.length && !projects.length) {
+      projects.unshift({
+        id: uid('proj'),
+        name: saved.title || 'Dự án gần nhất',
+        savedAt: new Date().toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }),
+        data: saved,
+      });
+      saveLessonsList(projects);
     }
   } catch {
     // ignore
   }
 
-  if (!loaded) {
-    setTheme('white');
-    setSimEnabled(false);
-    renderAll();
-    pushHistory();
-  } else {
-    pushHistory();
-  }
+  // Land on bright local Gallery Home screen
+  document.body.classList.add('on-home');
+  renderHomeGallery('');
 }
 
 init();
