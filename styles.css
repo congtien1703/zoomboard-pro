@@ -1342,6 +1342,19 @@ body.presenting .timer-widget {
   flex: 1;
 }
 
+.node-white.no-title {
+  justify-content: center;
+}
+
+.node-white.no-title .node-white-top {
+  display: none;
+}
+
+.node-white.no-title .node-body {
+  flex: 0 1 auto;
+  text-align: center;
+}
+
 .node [contenteditable="true"] {
   cursor: text;
   user-select: text;
