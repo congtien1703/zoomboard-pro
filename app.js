@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227l';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227l';
+import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227m';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227m';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -1100,6 +1100,9 @@ function createNodeElement(node) {
   el.style.minHeight = `${node.h}px`;
 
   if (node.kind === 'white') {
+    if (!node.sticky && !(node.title || '').trim()) {
+      el.classList.add('no-title');
+    }
     const catHtml = node.sticky && node.stickyCategory
       ? `<span class="sticky-cat-badge" contenteditable="false" spellcheck="false" data-field="stickyCategory"></span>`
       : '';
@@ -2039,6 +2042,9 @@ function createNodeElement(node) {
     fieldEl.addEventListener('blur', () => {
       fieldEl.contentEditable = 'false';
       el.classList.remove('is-editing');
+      if (node.kind === 'white' && field === 'title') {
+        el.classList.toggle('no-title', !node.sticky && !(node.title || '').trim());
+      }
       measureAndCacheNodeSize(node, el);
       updateArrowsForNode(node.id);
       pushHistory();
@@ -4378,9 +4384,13 @@ function renderBoardToCanvas() {
       ctx.strokeStyle = n.customBorder || (n.sticky ? sp.border : hex);
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      ctx.fillStyle = '#0f172a';
-      ctx.font = `800 15px ${fontFam}`;
-      const ty = drawWrappedText(ctx, n.title || '', n.x + 16, n.y + 28, nw - 32, 20);
+      const hasTitle = Boolean(n.sticky || (n.title || '').trim());
+      let ty = n.y + 18;
+      if (hasTitle) {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `800 15px ${fontFam}`;
+        ty = drawWrappedText(ctx, n.title || '', n.x + 16, n.y + 28, nw - 32, 20);
+      }
       const revMode = n.revealMode || (n.hiddenBody ? 'all' : 'none');
       if (revMode === 'all') {
         drawRoundRect(ctx, n.x + 14, ty + 4, nw - 28, Math.max(36, nh - (ty - n.y) - 18), 8);
@@ -4398,9 +4408,21 @@ function renderBoardToCanvas() {
         ctx.fillStyle = '#1e293b';
         ctx.font = `500 ${n.fontSize || 15}px ${fontFam}`;
         drawWrappedText(ctx, displayText, n.x + 16, ty + 8, nw - 32, (n.fontSize || 15) + 6);
+      } else if (!hasTitle) {
+        const fs = n.fontSize || 15;
+        const lh = fs + 6;
+        const rawLines = String(n.body || '').split('\n');
+        const startY = n.y + Math.max(lh, (nh - (rawLines.length - 1) * lh) / 2);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = `400 ${fs}px ${fontFam}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        rawLines.forEach((ln, i) => ctx.fillText(ln, n.x + nw / 2, startY + i * lh));
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
       } else {
         ctx.fillStyle = '#1e293b';
-        ctx.font = `500 ${n.fontSize || 15}px ${fontFam}`;
+        ctx.font = `400 ${n.fontSize || 15}px ${fontFam}`;
         drawWrappedText(ctx, n.body || '', n.x + 16, ty + 8, nw - 32, (n.fontSize || 15) + 6);
       }
     } else if (n.kind === 'image') {
