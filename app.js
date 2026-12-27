@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PALETTE_ITEMS } from './templates.js';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js';
+import { ACCENT_HEX, SOCIAL_ICONS, PALETTE_ITEMS } from './templates.js?v=20261227b';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227b';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
