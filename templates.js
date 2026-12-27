@@ -96,8 +96,8 @@ export const PALETTE_ITEMS = {
       },
     },
     {
-      label: 'Khung hình ảnh',
-      desc: 'Tải ảnh, kéo thả hoặc dán Ctrl+V, có tiêu đề',
+      label: 'Hình ảnh',
+      desc: 'Click, kéo thả hoặc dán Ctrl+V tự nhận ảnh',
       icon: '🖼️',
       bg: 'rgba(56,189,248,0.18)',
       fg: '#0284c7',
@@ -112,8 +112,8 @@ export const PALETTE_ITEMS = {
       },
     },
     {
-      label: 'Khung Video (YT / Drive)',
-      desc: 'Dán link YouTube hoặc Google Drive chạy trực tiếp',
+      label: 'Video',
+      desc: 'Dán link YouTube hoặc Google Drive tự phát ngay',
       icon: '▶️',
       bg: 'rgba(244,63,94,0.18)',
       fg: '#e11d48',
