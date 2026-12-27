@@ -25,8 +25,8 @@ const AUTOSAVE_KEY = `zbp_${CLIENT_ID}_autosave`;
 const LESSONS_KEY = `zbp_${CLIENT_ID}_projects`;
 
 const state = {
-  theme: 'neon',
-  simEnabled: true,
+  theme: 'white',
+  simEnabled: false,
   currency: 'VND',
   title: 'Bài giảng mới',
   nodes: [],
@@ -36,8 +36,8 @@ const state = {
   zoom: 1,
 };
 
-let activeTool = 'select'; // select | whitebox | text | arrow | pen | highlighter | laser | pan
-let selected = null;       // { type: 'node' | 'arrow', id: string }
+let activeTool = 'select'; // select | whitebox | text | arrow | pen | highlighter | eraser | laser | pan
+let selected = null;       // { type: 'node' | 'arrow' | 'stroke', id: string }
 const selectedIds = new Set(); // Multi-select node IDs
 let simBaseline = null;    // Snapshot of Scenario A KPIs for A/B comparison
 let copiedNodes = [];      // Internal clipboard for Ctrl/Cmd + C / V
@@ -172,11 +172,13 @@ function validateProjectPayload(parsed) {
     ? parsed.arrows.filter((a) => a && typeof a === 'object' && typeof a.from === 'string' && typeof a.to === 'string')
     : [];
   const strokes = Array.isArray(parsed.strokes)
-    ? parsed.strokes.filter((s) => s && typeof s === 'object' && Array.isArray(s.points))
+    ? parsed.strokes
+        .filter((s) => s && typeof s === 'object' && Array.isArray(s.points))
+        .map((s) => ({ ...s, id: typeof s.id === 'string' && s.id ? s.id : uid('str') }))
     : [];
   return {
-    theme: parsed.theme === 'white' ? 'white' : 'neon',
-    simEnabled: parsed.simEnabled !== false,
+    theme: parsed.theme === 'neon' ? 'neon' : 'white',
+    simEnabled: parsed.simEnabled === true,
     currency: parsed.currency === 'USD' ? 'USD' : 'VND',
     title: typeof parsed.title === 'string' ? parsed.title : 'Bài giảng đã nhập',
     nodes,
@@ -958,6 +960,9 @@ function selectItem(type, id, updateVisuals = true) {
         aDom.badgeWrap.classList.add('selected');
       }
     }
+    if (prev?.type === 'stroke' || selected?.type === 'stroke') {
+      renderAllStrokes();
+    }
   }
   updateContextBar();
 }
@@ -971,6 +976,7 @@ function updateContextBar() {
   }
   contextBar.classList.remove('hidden');
   const isArrow = selected?.type === 'arrow';
+  const isStroke = selected?.type === 'stroke';
   const multi = selectedIds.size >= 2;
   ctxFlowToggle.classList.toggle('hidden', !isArrow);
   $('ctxBiDirToggle').classList.toggle('hidden', !isArrow);
@@ -978,13 +984,14 @@ function updateContextBar() {
     const curArr = state.arrows.find((a) => a.id === selected.id);
     $('ctxBiDirToggle').textContent = curArr?.bidirectional ? '→ 1 chiều' : '↔ 2 chiều';
   }
-  $('ctxDuplicate').classList.toggle('hidden', isArrow);
-  $('ctxBgGroup').classList.toggle('hidden', isArrow);
-  $('ctxBgSep').classList.toggle('hidden', isArrow);
-  $('ctxBorderPicker').closest('.color-wheel-wrap')?.classList.toggle('hidden', isArrow);
-  $('ctxAlignGroup').classList.toggle('hidden', !multi);
+  $('ctxDuplicate').classList.toggle('hidden', isArrow || isStroke);
+  $('ctxBgGroup').classList.toggle('hidden', isArrow || isStroke);
+  $('ctxBgSep').classList.toggle('hidden', isArrow || isStroke);
+  $('ctxColors').classList.toggle('hidden', isStroke);
+  $('ctxBorderPicker').closest('.color-wheel-wrap')?.classList.toggle('hidden', isArrow || isStroke);
+  $('ctxAlignGroup').classList.toggle('hidden', !multi || isStroke);
 
-  const primaryNode = !isArrow && selected?.id ? nodeDataMap.get(selected.id) : null;
+  const primaryNode = !isArrow && !isStroke && selected?.id ? nodeDataMap.get(selected.id) : null;
   const canReveal = Boolean(primaryNode && primaryNode.kind === 'white' && !multi);
   const revBtn = $('ctxRevealToggle');
   const revLinesBtn = $('ctxRevealLines');
@@ -1706,6 +1713,37 @@ function resizeOverlayCanvases() {
   renderAllStrokes();
 }
 
+function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+function findStrokeAtPoint(worldPt) {
+  for (let i = state.strokes.length - 1; i >= 0; i--) {
+    const s = state.strokes[i];
+    if (!s.points || s.points.length < 2) continue;
+    const width = s.isHighlighter ? s.size * 3.4 : s.size;
+    const threshold = Math.max(10, width / 2 + 6) / state.zoom;
+    for (let j = 1; j < s.points.length; j++) {
+      const d = pointToSegmentDist(
+        worldPt.x,
+        worldPt.y,
+        s.points[j - 1].x,
+        s.points[j - 1].y,
+        s.points[j].x,
+        s.points[j].y
+      );
+      if (d <= threshold) return s;
+    }
+  }
+  return null;
+}
+
 function renderAllStrokes() {
   drawCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
   if (!state.strokes.length) return;
@@ -1714,9 +1752,26 @@ function renderAllStrokes() {
   drawCtx.translate(state.pan.x, state.pan.y);
   drawCtx.scale(state.zoom, state.zoom);
   for (const s of state.strokes) {
+    if (selected?.type === 'stroke' && selected.id === s.id) {
+      drawStrokeSelectionHalo(drawCtx, s);
+    }
     drawStrokePath(drawCtx, s);
   }
   drawCtx.restore();
+}
+
+function drawStrokeSelectionHalo(ctx, s) {
+  if (!s.points || s.points.length < 2) return;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+  ctx.lineWidth = (s.isHighlighter ? s.size * 3.4 : s.size) + 10 / state.zoom;
+  ctx.beginPath();
+  ctx.moveTo(s.points[0].x, s.points[0].y);
+  for (let i = 1; i < s.points.length; i++) ctx.lineTo(s.points[i].x, s.points[i].y);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawStrokePath(ctx, s) {
@@ -1741,15 +1796,41 @@ function drawStrokePath(ctx, s) {
   ctx.restore();
 }
 
-// Incremental segment drawing (zero full-canvas clear while dragging pen!)
+// Incremental segment drawing + Eraser swipe on drawCanvas
 let activeStroke = null;
 drawCanvas.addEventListener('pointerdown', (e) => {
-  if (activeTool !== 'pen' && activeTool !== 'highlighter') return;
   if (spacePressed || e.button === 1) return;
+
+  if (activeTool === 'eraser') {
+    e.stopPropagation();
+    let erasedAny = false;
+    const tryErase = (ev) => {
+      const hit = findStrokeAtPoint(screenToWorld(ev.clientX, ev.clientY));
+      if (hit) {
+        state.strokes = state.strokes.filter((s) => s.id !== hit.id);
+        if (selected?.type === 'stroke' && selected.id === hit.id) selectItem(null);
+        renderAllStrokes();
+        erasedAny = true;
+      }
+    };
+    tryErase(e);
+    const onMove = (ev) => tryErase(ev);
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      if (erasedAny) pushHistory();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return;
+  }
+
+  if (activeTool !== 'pen' && activeTool !== 'highlighter') return;
   e.stopPropagation();
 
   const pt = screenToWorld(e.clientX, e.clientY);
   activeStroke = {
+    id: uid('str'),
     color: penColor,
     size: penSize,
     isHighlighter: activeTool === 'highlighter',
@@ -1964,8 +2045,14 @@ viewport.addEventListener('pointerdown', (e) => {
     return;
   }
 
-  // Rubber-band marquee multi-select when dragging empty canvas in select mode
+  // Hit-test Pen / Highlighter strokes before marquee in select mode
   if (activeTool === 'select' && e.button === 0) {
+    const hitStroke = findStrokeAtPoint(screenToWorld(e.clientX, e.clientY));
+    if (hitStroke) {
+      selectItem('stroke', hitStroke.id);
+      return;
+    }
+
     const startX = e.clientX;
     const startY = e.clientY;
     const marquee = $('marqueeBox');
@@ -2149,13 +2236,24 @@ function setTool(tool) {
   document.querySelectorAll('.tool-btn[data-tool]').forEach((b) => {
     b.classList.toggle('active', b.dataset.tool === tool);
   });
-  penBar.classList.toggle('hidden', tool !== 'pen' && tool !== 'highlighter');
+  penBar.classList.toggle('hidden', tool !== 'pen' && tool !== 'highlighter' && tool !== 'eraser');
+  $('btnEraserTool').classList.toggle('active', tool === 'eraser');
   $('btnQuickLaser').classList.toggle('active', tool === 'laser');
   $('btnQuickPen').classList.toggle('active', tool === 'pen');
   $('btnQuickSelect').classList.toggle('active', tool === 'select');
 
-  if (tool === 'laser') ensureLaserLoop();
-  else laserCursor = null;
+  if (tool === 'laser') {
+    ensureLaserLoop();
+  } else {
+    laserCursor = null;
+    laserDrawing = false;
+    laserPoints = [];
+    if (laserRaf) {
+      cancelAnimationFrame(laserRaf);
+      laserRaf = null;
+    }
+    laserCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
 }
 
 function setTheme(theme) {
@@ -2781,6 +2879,8 @@ function deleteSelected() {
     selectedIds.clear();
   } else if (selected?.type === 'arrow') {
     state.arrows = state.arrows.filter((a) => a.id !== selected.id);
+  } else if (selected?.type === 'stroke') {
+    state.strokes = state.strokes.filter((s) => s.id !== selected.id);
   }
   selected = null;
   renderAll();
@@ -3052,6 +3152,36 @@ function bindEvents() {
       penSize = Number(sb.dataset.size);
     });
   });
+  $('btnEraserTool').addEventListener('click', () => {
+    setTool(activeTool === 'eraser' ? 'pen' : 'eraser');
+  });
+
+  // PWA Add-to-Home-Screen (Android native prompt + iOS Safari modal guide)
+  let deferredInstallPrompt = null;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) $('btnInstallApp').classList.add('hidden');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    $('btnInstallApp').classList.add('hidden');
+    showToast('Đã thêm ZoomBoard Pro vào màn hình chính!');
+  });
+
+  $('btnInstallApp').addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice?.outcome === 'accepted') deferredInstallPrompt = null;
+    } else {
+      $('modalInstall').classList.remove('hidden');
+    }
+  });
+
   $('btnClearStrokes').addEventListener('click', () => {
     if (!state.strokes.length) return showToast('Không có nét vẽ nào');
     state.strokes = [];
@@ -3329,6 +3459,24 @@ function bindEvents() {
       return;
     }
 
+    // 2.5. Right-click on a Pen / Highlighter stroke
+    const hitStroke = findStrokeAtPoint(screenToWorld(e.clientX, e.clientY));
+    if (hitStroke) {
+      selectItem('stroke', hitStroke.id);
+      openCtxMenu(
+        e.clientX,
+        e.clientY,
+        `<button class="ctx-menu-item danger" data-act="del-stroke"><span>Xóa nét vẽ này</span><span class="ctx-menu-kbd">Del</span></button>`,
+        () => {
+          ctxMenu.querySelector('[data-act="del-stroke"]')?.addEventListener('click', () => {
+            deleteSelected();
+            closeCtxMenu();
+          });
+        }
+      );
+      return;
+    }
+
     // 3. Empty canvas right-click menu
     const pt = screenToWorld(e.clientX, e.clientY);
     openCtxMenu(
@@ -3546,8 +3694,8 @@ function init() {
   }
 
   if (!loaded) {
-    setTheme('neon');
-    setSimEnabled(true);
+    setTheme('white');
+    setSimEnabled(false);
     renderAll();
     pushHistory();
   } else {
