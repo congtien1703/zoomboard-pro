@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227g';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227g';
+import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227h';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227h';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -4395,7 +4395,6 @@ function bindEvents() {
   $('btnImportDirect').addEventListener('click', () => $('fileImportJson').click());
   $('btnExportDirect').addEventListener('click', exportProjectJson);
   $('btnTheme').addEventListener('click', () => setTheme(state.theme === 'neon' ? 'white' : 'neon'));
-  $('btnCopyPng').addEventListener('click', copyBoardPngToClipboard);
   $('btnExportPng').addEventListener('click', exportBoardToPng);
   $('btnSaveMenu').addEventListener('click', () => {
     $('lessonNameInput').value = state.title;
@@ -4551,32 +4550,6 @@ function bindEvents() {
   });
   $('btnEraserTool').addEventListener('click', () => {
     setTool(activeTool === 'eraser' ? 'pen' : 'eraser');
-  });
-
-  // PWA Add-to-Home-Screen (Android native prompt + iOS Safari modal guide)
-  let deferredInstallPrompt = null;
-  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (isStandalone) $('btnInstallApp').classList.add('hidden');
-
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-  });
-
-  window.addEventListener('appinstalled', () => {
-    deferredInstallPrompt = null;
-    $('btnInstallApp').classList.add('hidden');
-    showToast('Đã thêm ZoomBoard Pro vào màn hình chính!');
-  });
-
-  $('btnInstallApp').addEventListener('click', async () => {
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      if (choice?.outcome === 'accepted') deferredInstallPrompt = null;
-    } else {
-      $('modalInstall').classList.remove('hidden');
-    }
   });
 
   $('btnClearStrokes').addEventListener('click', () => {
@@ -5062,7 +5035,10 @@ function bindEvents() {
     else if (k === 'h') setTool('highlighter');
     else if (k === 'l') setTool('laser');
     else if (k === 's') setSimEnabled(!state.simEnabled);
-    else if (k === 'c') $('timerWidget').classList.toggle('hidden');
+    else if (k === 'c' && e.shiftKey) {
+      e.preventDefault();
+      copyBoardPngToClipboard();
+    } else if (k === 'c') $('timerWidget').classList.toggle('hidden');
     else if (k === 't') togglePresentation();
     else if (k === 'd') setTheme(state.theme === 'neon' ? 'white' : 'neon');
     else if (k === '?' || (e.shiftKey && k === '/')) {
