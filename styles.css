@@ -769,25 +769,131 @@ body.presenting #toolbar {
   display: none;
 }
 
-/* 7. PASTED IMAGE NODE */
-.node-image {
+/* 7. IMAGE & VIDEO FRAMES (WITH TITLE, RESIZE, UPLOAD/DROP/EMBED) */
+.node-image,
+.node-video {
   background: var(--card-dark-bg);
+  color: var(--card-dark-text);
   border: 2px solid var(--accent);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
-  padding: 6px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.media-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.media-head .node-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--card-dark-text);
+}
+
+.media-head .node-title:empty::before {
+  content: 'Tiêu đề khung...';
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.media-action-btn {
+  border: 1px solid var(--panel-border);
+  background: var(--btn-bg);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.media-action-btn:hover { background: var(--btn-hover); }
+
+.media-stage {
+  position: relative;
+  flex: 1;
+  min-height: 110px;
+  border-radius: 9px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  background: rgba(15, 23, 42, 0.06);
 }
 
 .node-image img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  border-radius: 9px;
+  border-radius: 8px;
   pointer-events: none;
   display: block;
+}
+
+.media-dropzone {
+  width: 100%;
+  height: 100%;
+  min-height: 130px;
+  border: 1.5px dashed var(--panel-border);
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.media-dropzone.drag-over {
+  border-color: var(--c-cyan);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.video-url-form {
+  width: 100%;
+  display: flex;
+  gap: 6px;
+  max-width: 380px;
+}
+
+.video-url-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 0 9px;
+  outline: none;
+}
+
+.video-url-input:focus { border-color: var(--accent); }
+
+.node-video iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 8px;
+  background: #000000;
+}
+
+body.dragging .node-video iframe {
+  pointer-events: none;
 }
 
 /* MULTI-SELECT MARQUEE BOX */
