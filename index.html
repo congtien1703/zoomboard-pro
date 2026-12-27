@@ -14,12 +14,53 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/zoomboardpro/styles.css?v=20261227i" />
+  <link rel="stylesheet" href="/zoomboardpro/styles.css?v=20261227j" />
 </head>
-<body>
+<body class="on-home">
+  <!-- HOME GALLERY SCREEN (100% LOCAL BROWSER PROJECTS) -->
+  <section id="homeScreen" class="home-screen" aria-label="Trang chủ dự án ZoomBoard Pro">
+    <header class="home-nav">
+      <div class="home-brand">
+        <span class="brand-dot"></span>
+        <div>
+          <strong class="home-brand-title">ZoomBoard Pro</strong>
+          <span class="home-brand-sub">Bảng giảng dạy Marketing trực quan • Lưu cục bộ trên máy</span>
+        </div>
+      </div>
+      <div class="home-nav-actions">
+        <div class="home-search-wrap">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="homeSearch" type="search" placeholder="Tìm dự án..." autocomplete="off" />
+        </div>
+        <button id="btnHomeImport" class="pill-btn" title="Nhập dự án từ tệp .JSON">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Nhập .JSON</span>
+        </button>
+        <button id="btnHomeNew" class="pill-btn accent-btn" title="Tạo dự án bảng trắng mới">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Dự án mới</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="home-container">
+      <div class="home-section-head">
+        <div>
+          <h1>Dự án của bạn</h1>
+          <p id="homeStats" class="home-stats">Lưu tự động 100% trên trình duyệt này, không gửi lên server.</p>
+        </div>
+      </div>
+      <div id="homeGallery" class="home-grid"></div>
+    </div>
+  </section>
+
   <!-- TOP HEADER -->
   <header id="topbar" class="panel-surface">
     <div class="top-left">
+      <button id="btnHome" class="pill-btn home-back-btn" title="Lưu và quay về Trang chủ dự án">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>Trang chủ</span>
+      </button>
       <div class="brand-badge">
         <span class="brand-dot"></span>
         <span class="brand-title">ZoomBoard Pro</span>
@@ -63,11 +104,6 @@
       <button id="btnTheme" class="pill-btn" title="Chuyển nền Tối Neon / Bảng trắng (D)">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         <span id="themeLabel">Nền Neon</span>
-      </button>
-
-      <button id="btnSaveMenu" class="pill-btn accent-btn" title="Quản lý các dự án đã lưu trên trình duyệt">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-        <span>Dự án</span>
       </button>
 
       <button id="btnPresent" class="pill-btn present-btn" title="Chế độ giảng bài Zoom — Ẩn thanh công cụ (T)">
@@ -367,34 +403,7 @@
     <button id="btnHelp" class="tool-btn compact" title="Phím tắt (?)">?</button>
   </nav>
 
-  <!-- MODAL: SAVE / LOAD PROJECTS -->
-  <div id="modalSave" class="modal-backdrop hidden">
-    <div class="modal-card panel-surface">
-      <div class="modal-head">
-        <div>
-          <h2>Lưu & Quản lý dự án (Lưu cục bộ)</h2>
-          <p>Mỗi trình duyệt tự tạo 1 phiên riêng, lưu 100% trên máy của bạn (không gửi lên server). Có thể xuất tệp JSON để sao lưu hoặc chuyển máy.</p>
-        </div>
-        <button class="icon-btn close-modal" data-close="modalSave">✕</button>
-      </div>
-      <div class="save-actions">
-        <div class="save-row">
-          <input id="lessonNameInput" type="text" placeholder="Đặt tên bài giảng (vd: Phễu bán khóa học K12)..." />
-          <button id="btnSaveLesson" class="pill-btn accent-btn">Lưu mới</button>
-        </div>
-        <div class="save-row">
-          <button id="btnExportJson" class="pill-btn">Xuất tệp .JSON</button>
-          <button id="btnImportJson" class="pill-btn">Nhập tệp .JSON</button>
-          <input id="fileImportJson" type="file" accept="application/json" class="hidden" />
-          <button id="btnClearBoard" class="pill-btn danger-btn">Xóa trắng bảng</button>
-        </div>
-      </div>
-      <div class="saved-section">
-        <h3>Bài giảng đã lưu</h3>
-        <div id="savedLessonsList" class="saved-list"></div>
-      </div>
-    </div>
-  </div>
+  <input id="fileImportJson" type="file" accept="application/json" class="hidden" />
 
   <!-- MODAL: HELP & SHORTCUTS -->
   <div id="modalHelp" class="modal-backdrop hidden">
@@ -444,6 +453,6 @@
   <!-- TOAST -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="/zoomboardpro/app.js?v=20261227i"></script>
+  <script type="module" src="/zoomboardpro/app.js?v=20261227j"></script>
 </body>
 </html>
