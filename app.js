@@ -579,6 +579,15 @@ function applyNodeVisualStyles(node, el) {
   }
 }
 
+function enterFieldEdit(node, el, fieldEl) {
+  if (!fieldEl) return;
+  fieldEl.contentEditable = 'true';
+  el.classList.add('is-editing');
+  activeEditNodeId = node.id;
+  showTextFormatBar(node);
+  fieldEl.focus();
+}
+
 function createNodeElement(node) {
   const el = document.createElement('div');
   const isSel = selectedIds.has(node.id) || (selected?.type === 'node' && selected.id === node.id);
@@ -592,15 +601,15 @@ function createNodeElement(node) {
 
   if (node.kind === 'white') {
     const catHtml = node.sticky && node.stickyCategory
-      ? `<span class="sticky-cat-badge" contenteditable="true" spellcheck="false" data-field="stickyCategory"></span>`
+      ? `<span class="sticky-cat-badge" contenteditable="false" spellcheck="false" data-field="stickyCategory"></span>`
       : '';
     el.innerHTML = `
       ${catHtml}
       <div class="node-white-top">
         <span class="node-accent-pill"></span>
-        <div class="node-title" contenteditable="true" spellcheck="false" data-field="title"></div>
+        <div class="node-title" contenteditable="false" spellcheck="false" data-field="title"></div>
       </div>
-      <div class="node-body" contenteditable="true" spellcheck="false" data-field="body"></div>
+      <div class="node-body" contenteditable="false" spellcheck="false" data-field="body"></div>
     `;
     const catEl = el.querySelector('[data-field="stickyCategory"]');
     if (catEl) catEl.textContent = node.stickyCategory || '';
@@ -671,16 +680,18 @@ function createNodeElement(node) {
     head.className = 'media-head';
     const titleEl = document.createElement('div');
     titleEl.className = 'node-title';
-    titleEl.contentEditable = 'true';
+    titleEl.contentEditable = 'false';
     titleEl.spellcheck = false;
     titleEl.dataset.field = 'title';
     titleEl.textContent = node.title || '';
     head.appendChild(titleEl);
+    el.appendChild(head);
 
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.accept = 'image/*';
     fileInput.className = 'hidden';
+    fileInput.dataset.role = 'img-picker';
     fileInput.addEventListener('change', (ev) => {
       const f = ev.target.files?.[0];
       if (!f) return;
@@ -693,16 +704,6 @@ function createNodeElement(node) {
     });
     el.appendChild(fileInput);
 
-    if (node.imageSrc) {
-      const btnChange = document.createElement('button');
-      btnChange.className = 'media-action-btn';
-      btnChange.textContent = 'Đổi ảnh';
-      btnChange.addEventListener('pointerdown', (e) => e.stopPropagation());
-      btnChange.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
-      head.appendChild(btnChange);
-    }
-    el.appendChild(head);
-
     const stageBox = document.createElement('div');
     stageBox.className = 'media-stage';
     if (node.imageSrc) {
@@ -712,16 +713,15 @@ function createNodeElement(node) {
       stageBox.appendChild(img);
     } else {
       const dz = document.createElement('div');
-      dz.className = 'media-dropzone';
+      dz.className = 'media-dropzone clickable';
       const txt = document.createElement('span');
-      txt.textContent = 'Kéo thả ảnh vào đây, dán Ctrl+V hoặc chọn tệp';
-      const pickBtn = document.createElement('button');
-      pickBtn.className = 'pill-btn accent-btn';
-      pickBtn.textContent = 'Chọn ảnh từ máy';
-      pickBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-      pickBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
-      dz.append(txt, pickBtn);
+      txt.textContent = 'Nhấn đúp chọn ảnh, kéo thả ảnh vào hoặc dán Ctrl+V';
+      dz.appendChild(txt);
 
+      dz.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        fileInput.click();
+      });
       dz.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); dz.classList.add('drag-over'); });
       dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
       dz.addEventListener('drop', (e) => {
@@ -746,25 +746,11 @@ function createNodeElement(node) {
     head.className = 'media-head';
     const titleEl = document.createElement('div');
     titleEl.className = 'node-title';
-    titleEl.contentEditable = 'true';
+    titleEl.contentEditable = 'false';
     titleEl.spellcheck = false;
     titleEl.dataset.field = 'title';
     titleEl.textContent = node.title || '';
     head.appendChild(titleEl);
-
-    if (node.embedUrl) {
-      const btnChange = document.createElement('button');
-      btnChange.className = 'media-action-btn';
-      btnChange.textContent = 'Đổi link';
-      btnChange.addEventListener('pointerdown', (e) => e.stopPropagation());
-      btnChange.addEventListener('click', (e) => {
-        e.stopPropagation();
-        node.embedUrl = '';
-        renderAll();
-        pushHistory();
-      });
-      head.appendChild(btnChange);
-    }
     el.appendChild(head);
 
     const stageBox = document.createElement('div');
@@ -781,38 +767,34 @@ function createNodeElement(node) {
       const dz = document.createElement('div');
       dz.className = 'media-dropzone';
       const hint = document.createElement('span');
-      hint.textContent = 'Dán link YouTube hoặc link chia sẻ Google Drive';
-      const form = document.createElement('div');
-      form.className = 'video-url-form';
+      hint.textContent = 'Dán link YouTube hoặc Google Drive — tự động phát ngay';
       const inp = document.createElement('input');
       inp.type = 'url';
       inp.className = 'video-url-input';
-      inp.placeholder = 'https://youtu.be/... hoặc drive.google.com/file/d/...';
+      inp.style.width = '100%';
+      inp.style.maxWidth = '360px';
+      inp.placeholder = 'Dán link YouTube hoặc Google Drive vào đây...';
       inp.value = node.videoUrl || '';
       inp.addEventListener('pointerdown', (e) => e.stopPropagation());
-      const goBtn = document.createElement('button');
-      goBtn.className = 'pill-btn accent-btn';
-      goBtn.textContent = 'Phát';
-      goBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 
-      const applyVideo = () => {
-        const embed = parseVideoEmbedUrl(inp.value);
-        if (!embed) {
-          showToast('Link chưa đúng định dạng YouTube hoặc Google Drive');
-          return;
-        }
-        node.videoUrl = inp.value.trim();
+      const tryAutoEmbed = (val) => {
+        const embed = parseVideoEmbedUrl(val);
+        if (!embed) return;
+        node.videoUrl = val.trim();
         node.embedUrl = embed;
         renderAll();
         pushHistory();
       };
-      goBtn.addEventListener('click', (e) => { e.stopPropagation(); applyVideo(); });
-      inp.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); applyVideo(); }
+      inp.addEventListener('input', () => tryAutoEmbed(inp.value));
+      inp.addEventListener('paste', (e) => {
+        const pasted = e.clipboardData?.getData('text') || '';
+        if (parseVideoEmbedUrl(pasted)) {
+          e.preventDefault();
+          tryAutoEmbed(pasted);
+        }
       });
 
-      form.append(inp, goBtn);
-      dz.append(hint, form);
+      dz.append(hint, inp);
       stageBox.appendChild(dz);
     }
     el.appendChild(stageBox);
@@ -834,7 +816,7 @@ function createNodeElement(node) {
       el.innerHTML = `
         ${getShapeSvgHtml('triangle', fillHex, borderHex)}
         <div class="tri-center-wrap">
-          <div class="node-body" contenteditable="true" spellcheck="false" data-field="body"></div>
+          <div class="node-body" contenteditable="false" spellcheck="false" data-field="body"></div>
         </div>
       `;
       const bodyEl = el.querySelector('[data-field="body"]');
@@ -852,7 +834,7 @@ function createNodeElement(node) {
       el.innerHTML = `
         ${getShapeSvgHtml(shapeType, fillHex, borderHex)}
         <div class="shape-inner">
-          <div class="node-body" contenteditable="true" spellcheck="false" data-field="body"></div>
+          <div class="node-body" contenteditable="false" spellcheck="false" data-field="body"></div>
         </div>
       `;
       const bodyEl = el.querySelector('[data-field="body"]');
@@ -860,7 +842,7 @@ function createNodeElement(node) {
       else bodyEl.textContent = node.body || '';
     }
   } else if (node.kind === 'text') {
-    el.innerHTML = `<div class="node-body" contenteditable="true" spellcheck="false" data-field="body"></div>`;
+    el.innerHTML = `<div class="node-body" contenteditable="false" spellcheck="false" data-field="body"></div>`;
     const bodyEl = el.querySelector('[data-field="body"]');
     if (node.bodyHtml) bodyEl.innerHTML = sanitizeRichHtml(node.bodyHtml);
     else bodyEl.textContent = node.body || '';
@@ -868,11 +850,11 @@ function createNodeElement(node) {
     const isOffer = node.simRole === 'offer';
     el.innerHTML = `
       <div class="funnel-head">
-        <span class="funnel-badge" contenteditable="true" spellcheck="false" data-field="badge"></span>
+        <span class="funnel-badge" contenteditable="false" spellcheck="false" data-field="badge"></span>
         <span class="funnel-live-pill" data-live-pill></span>
       </div>
-      <div class="node-title" contenteditable="true" spellcheck="false" data-field="title"></div>
-      <div class="node-body" contenteditable="true" spellcheck="false" data-field="body"></div>
+      <div class="node-title" contenteditable="false" spellcheck="false" data-field="title"></div>
+      <div class="node-body" contenteditable="false" spellcheck="false" data-field="body"></div>
       ${
         isOffer
           ? `<div class="sim-strip">
@@ -903,8 +885,8 @@ function createNodeElement(node) {
       <div class="social-top">
         <div class="social-icon-box">${iconSvg}</div>
         <div class="social-content">
-          <div class="node-title" contenteditable="true" spellcheck="false" data-field="title"></div>
-          <div class="node-body" contenteditable="true" spellcheck="false" data-field="body"></div>
+          <div class="node-title" contenteditable="false" spellcheck="false" data-field="title"></div>
+          <div class="node-body" contenteditable="false" spellcheck="false" data-field="body"></div>
         </div>
       </div>
       <div class="sim-strip">
@@ -927,14 +909,19 @@ function createNodeElement(node) {
   } else if (node.kind === 'pyramid') {
     const header = document.createElement('div');
     header.className = 'pyramid-header';
-    header.contentEditable = 'true';
+    header.contentEditable = 'false';
     header.spellcheck = false;
     header.textContent = node.title || 'PHỄU MARKETING';
+    header.addEventListener('dblclick', (e) => { e.stopPropagation(); enterFieldEdit(node, el, header); });
     header.addEventListener('input', () => {
       node.title = header.textContent;
       scheduleAutosave();
     });
-    header.addEventListener('blur', () => pushHistory());
+    header.addEventListener('blur', () => {
+      header.contentEditable = 'false';
+      el.classList.remove('is-editing');
+      pushHistory();
+    });
     el.appendChild(header);
 
     (node.tiers || []).forEach((tier) => {
@@ -944,25 +931,35 @@ function createNodeElement(node) {
       row.style.background = tier.bg;
 
       const lbl = document.createElement('span');
-      lbl.contentEditable = 'true';
+      lbl.contentEditable = 'false';
       lbl.spellcheck = false;
       lbl.textContent = tier.label;
+      lbl.addEventListener('dblclick', (e) => { e.stopPropagation(); enterFieldEdit(node, el, lbl); });
       lbl.addEventListener('input', () => {
         tier.label = lbl.textContent;
         scheduleAutosave();
       });
-      lbl.addEventListener('blur', () => pushHistory());
+      lbl.addEventListener('blur', () => {
+        lbl.contentEditable = 'false';
+        el.classList.remove('is-editing');
+        pushHistory();
+      });
 
       const st = document.createElement('span');
       st.className = 'tier-stat';
-      st.contentEditable = 'true';
+      st.contentEditable = 'false';
       st.spellcheck = false;
       st.textContent = tier.stat;
+      st.addEventListener('dblclick', (e) => { e.stopPropagation(); enterFieldEdit(node, el, st); });
       st.addEventListener('input', () => {
         tier.stat = st.textContent;
         scheduleAutosave();
       });
-      st.addEventListener('blur', () => pushHistory());
+      st.addEventListener('blur', () => {
+        st.contentEditable = 'false';
+        el.classList.remove('is-editing');
+        pushHistory();
+      });
 
       row.appendChild(lbl);
       row.appendChild(st);
@@ -981,12 +978,13 @@ function createNodeElement(node) {
   if (bodyNode && node.fontSize) bodyNode.style.fontSize = `${node.fontSize}px`;
   applyNodeVisualStyles(node, el);
 
-  // Bind editable text fields
+  // Bind editable fields: double-click to edit, single-click anywhere to drag!
   el.querySelectorAll('[data-field]').forEach((fieldEl) => {
     const field = fieldEl.dataset.field;
-    fieldEl.addEventListener('focus', () => {
-      activeEditNodeId = node.id;
-      showTextFormatBar(node);
+    fieldEl.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      selectItem('node', node.id);
+      enterFieldEdit(node, el, fieldEl);
     });
     fieldEl.addEventListener('input', () => {
       node[field] = fieldEl.innerText;
@@ -994,16 +992,31 @@ function createNodeElement(node) {
       scheduleAutosave();
     });
     fieldEl.addEventListener('blur', () => {
+      fieldEl.contentEditable = 'false';
+      el.classList.remove('is-editing');
       measureAndCacheNodeSize(node, el);
       updateArrowsForNode(node.id);
       pushHistory();
     });
     fieldEl.addEventListener('pointerdown', (e) => {
-      if (activeTool === 'select') {
-        selectItem('node', node.id, false);
-        e.stopPropagation();
-      }
+      if (fieldEl.isContentEditable) e.stopPropagation();
     });
+  });
+
+  // Double-clicking anywhere on the node opens its primary editable field (or image picker)
+  el.addEventListener('dblclick', (e) => {
+    if (e.target.closest('input') || e.target.closest('button')) return;
+    e.stopPropagation();
+    if (node.kind === 'image') {
+      const titleHit = e.target.closest('[data-field="title"]');
+      if (titleHit) enterFieldEdit(node, el, titleHit);
+      else el.querySelector('input[data-role="img-picker"]')?.click();
+      return;
+    }
+    const targetField = e.target.closest('[data-field]')
+      || el.querySelector('[data-field="body"]')
+      || el.querySelector('[data-field="title"]');
+    if (targetField) enterFieldEdit(node, el, targetField);
   });
 
   // Bind Funnelytics live numeric inputs (traffic, spend, price, cogs)
@@ -2226,8 +2239,7 @@ viewport.addEventListener('pointerdown', (e) => {
     pushHistory();
     const titleEl = nodeElMap.get(node.id)?.querySelector('.node-title');
     if (titleEl) {
-      titleEl.focus();
-      document.execCommand('selectAll', false, null);
+      enterFieldEdit(node, nodeElMap.get(node.id), titleEl);
     }
     return;
   }
@@ -2253,8 +2265,7 @@ viewport.addEventListener('pointerdown', (e) => {
     pushHistory();
     const bodyEl = nodeElMap.get(node.id)?.querySelector('.node-body');
     if (bodyEl) {
-      bodyEl.focus();
-      document.execCommand('selectAll', false, null);
+      enterFieldEdit(node, nodeElMap.get(node.id), bodyEl);
     }
     return;
   }
@@ -3643,12 +3654,18 @@ function bindEvents() {
            <button class="ctx-menu-item" data-act="toggle-reveal"><span>${node.revealMode === 'all' || node.hiddenBody ? '👁 Mở hết nội dung' : '👁 Che hết nội dung'}</span></button>
            <button class="ctx-menu-item" data-act="toggle-sticky"><span>${node.sticky ? 'Đổi thành Ô trắng' : 'Đổi thành Thẻ Sticky'}</span></button>`
         : '';
+      const mediaExtra = node.kind === 'image'
+        ? `<button class="ctx-menu-item" data-act="change-img"><span>🖼️ Đổi hình ảnh</span></button>`
+        : node.kind === 'video'
+          ? `<button class="ctx-menu-item" data-act="change-vid"><span>▶️ Đổi link video</span></button>`
+          : '';
       openCtxMenu(
         e.clientX,
         e.clientY,
         `${buildColorRowHtml()}
          <div class="ctx-menu-sep"></div>
          <button class="ctx-menu-item" data-act="format"><span>Định dạng chữ (Font / Cỡ / Đậm)</span></button>
+         ${mediaExtra}
          ${stickyToggle}
          ${stickyCats}
          <div class="ctx-menu-sep"></div>
@@ -3656,6 +3673,16 @@ function bindEvents() {
          <div class="ctx-menu-sep"></div>
          <button class="ctx-menu-item danger" data-act="del"><span>Xóa thẻ</span><span class="ctx-menu-kbd">Del</span></button>`,
         () => {
+          ctxMenu.querySelector('[data-act="change-img"]')?.addEventListener('click', () => {
+            nodeElMap.get(node.id)?.querySelector('input[data-role="img-picker"]')?.click();
+            closeCtxMenu();
+          });
+          ctxMenu.querySelector('[data-act="change-vid"]')?.addEventListener('click', () => {
+            node.embedUrl = '';
+            renderAll();
+            pushHistory();
+            closeCtxMenu();
+          });
           ctxMenu.querySelectorAll('.swatch[data-c]').forEach((sw) => {
             sw.addEventListener('click', () => {
               node.color = sw.dataset.c;
@@ -3679,9 +3706,10 @@ function bindEvents() {
             });
           });
           ctxMenu.querySelector('[data-act="format"]')?.addEventListener('click', () => {
-            activeEditNodeId = node.id;
-            showTextFormatBar(node);
-            nodeElMap.get(node.id)?.querySelector('[data-field="body"]')?.focus();
+            const nodeEl = nodeElMap.get(node.id);
+            const target = nodeEl?.querySelector('[data-field="body"]') || nodeEl?.querySelector('[data-field="title"]');
+            if (target) enterFieldEdit(node, nodeEl, target);
+            else showTextFormatBar(node);
             closeCtxMenu();
           });
           ctxMenu.querySelector('[data-act="reveal-lines"]')?.addEventListener('click', () => {
