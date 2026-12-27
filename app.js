@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PALETTE_ITEMS } from './templates.js?v=20261227b';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227b';
+import { ACCENT_HEX, SOCIAL_ICONS, PALETTE_ITEMS } from './templates.js?v=20261227c';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227c';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -103,7 +103,7 @@ const clone = (obj) => JSON.parse(JSON.stringify(obj));
 // SECURITY HELPERS (XSS & PROTOTYPE-POLLUTION GUARDS)
 // =========================================================
 const VALID_HEX = /^#[0-9a-fA-F]{3,8}$/;
-const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video', 'table']);
+const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video', 'table', 'waterfall', 'emoji']);
 const ALLOWED_HTML_TAGS = new Set(['B', 'I', 'U', 'S', 'STRONG', 'EM', 'BR', 'DIV', 'P', 'UL', 'OL', 'LI', 'SPAN', 'FONT']);
 
 function getContrastText(hex) {
@@ -592,6 +592,87 @@ function applyNodeVisualStyles(node, el) {
 const FUNNEL_TIER_COLORS = [
   '#0b2e33', '#103c42', '#166556', '#ea4c0b', '#f95c14', '#0284c7', '#7c3aed', '#db2777',
 ];
+
+const EMOJI_CATALOG = [
+  {
+    name: 'Cảm xúc',
+    items: ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','😉','😌','😍','🥰','😘','😋','😛','😜','🤪','🤨','🧐','🤓','😎','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','😈','👻','💀','🤡','💩','🤖'],
+  },
+  {
+    name: 'Cử chỉ',
+    items: ['👍','👎','👏','🙌','👐','🤲','🤝','🙏','✌️','🤞','🤟','🤘','👌','🤌','🤏','👈','👉','👆','👇','☝️','✋','🤚','🖐️','🖖','👋','🤙','💪','✍️','🫶','👀','👁️','🧠','🗣️','👤','👥','🫂','🙋','💁','🙆','🙅','🤷','🤦','👨‍🏫','👩‍🏫','🧑‍💻','👨‍💼','👩‍💼'],
+  },
+  {
+    name: 'Marketing',
+    items: ['🔥','💡','🎯','🚀','💰','💵','💳','💎','📈','📉','📊','📋','📝','📌','📍','🏆','🥇','🥈','🥉','⭐','🌟','✨','⚡','💥','💯','✅','❌','⚠️','❓','❗','👑','🎁','🎉','🎊','📣','📢','🔔','⏰','⏳','🧲','🔑','🔒','🔓','🛡️','⚙️','🔗','📱','💻','🎥','🎙️','🛒','📦'],
+  },
+  {
+    name: 'Biểu tượng',
+    items: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❤️‍🔥','💕','💞','💓','💗','💖','💘','💝','➡️','⬅️','⬆️','⬇️','↗️','↘️','↙️','↖️','↕️','↔️','🔄','🔁','🔀','▶️','⏸️','⏹️','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🔶','🔷','🔺','🔻','💬','💭','🗯️','🏁','🚩'],
+  },
+];
+
+let emojiPickerTabIdx = 0;
+function closeEmojiPicker() {
+  $('emojiPicker')?.classList.add('hidden');
+}
+
+function openEmojiPicker(node, anchorEl) {
+  const picker = $('emojiPicker');
+  if (!picker) return;
+
+  const renderPicker = () => {
+    picker.innerHTML = '';
+    const tabs = document.createElement('div');
+    tabs.className = 'emoji-picker-tabs';
+    EMOJI_CATALOG.forEach((cat, idx) => {
+      const btn = document.createElement('button');
+      btn.className = `emoji-tab-btn${idx === emojiPickerTabIdx ? ' active' : ''}`;
+      btn.textContent = cat.name;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        emojiPickerTabIdx = idx;
+        renderPicker();
+      });
+      tabs.appendChild(btn);
+    });
+    picker.appendChild(tabs);
+
+    const grid = document.createElement('div');
+    grid.className = 'emoji-grid';
+    EMOJI_CATALOG[emojiPickerTabIdx].items.forEach((emo) => {
+      const cell = document.createElement('button');
+      cell.className = 'emoji-cell';
+      cell.textContent = emo;
+      cell.addEventListener('click', (e) => {
+        e.stopPropagation();
+        node.emoji = emo;
+        const dom = nodeElMap.get(node.id);
+        const glyph = dom?.querySelector('.emoji-glyph');
+        if (glyph) glyph.textContent = emo;
+        closeEmojiPicker();
+        pushHistory();
+      });
+      grid.appendChild(cell);
+    });
+    picker.appendChild(grid);
+  };
+
+  renderPicker();
+  picker.classList.remove('hidden');
+
+  const rect = anchorEl?.getBoundingClientRect();
+  const pw = picker.offsetWidth || 332;
+  const ph = picker.offsetHeight || 280;
+  const rawLeft = rect ? rect.right + 10 : window.innerWidth / 2 - pw / 2;
+  const rawTop = rect ? rect.top : window.innerHeight / 2 - ph / 2;
+  const left = rawLeft + pw > window.innerWidth - 12
+    ? Math.max(12, (rect ? rect.left - pw - 10 : window.innerWidth - pw - 12))
+    : Math.max(12, rawLeft);
+  const top = Math.min(Math.max(12, rawTop), window.innerHeight - ph - 12);
+  picker.style.left = `${Math.round(left)}px`;
+  picker.style.top = `${Math.round(top)}px`;
+}
 
 function getFunnelTrapezoid(mode, i, total) {
   const n = Math.max(1, total);
@@ -1269,6 +1350,178 @@ function createNodeElement(node) {
     });
 
     el.appendChild(tiersWrap);
+  } else if (node.kind === 'waterfall') {
+    if (!Array.isArray(node.branches) || !node.branches.length) {
+      node.branches = [
+        { title: 'BÀI NGẮN', items: ['IG/Facebook Post', 'Threads'] },
+        { title: 'SHORTS', items: ['Reels', 'Tiktok'] },
+        { title: 'VIDEO DÀI', items: ['Youtube'] },
+      ];
+    }
+
+    const bindInlineEdit = (domEl, onSave) => {
+      domEl.contentEditable = 'false';
+      domEl.spellcheck = false;
+      domEl.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        selectItem('node', node.id);
+        enterFieldEdit(node, el, domEl);
+      });
+      domEl.addEventListener('pointerdown', (e) => {
+        if (domEl.isContentEditable) e.stopPropagation();
+      });
+      domEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          domEl.blur();
+        }
+      });
+      domEl.addEventListener('input', () => {
+        onSave(domEl.innerText);
+        measureAndCacheNodeSize(node, el);
+        updateArrowsForNode(node.id);
+        scheduleAutosave();
+      });
+      domEl.addEventListener('blur', () => {
+        domEl.contentEditable = 'false';
+        el.classList.remove('is-editing');
+        measureAndCacheNodeSize(node, el);
+        updateArrowsForNode(node.id);
+        pushHistory();
+      });
+    };
+
+    const topBar = document.createElement('div');
+    topBar.className = 'wf-top-bar';
+
+    const headStack = document.createElement('div');
+    headStack.className = 'wf-heading-stack';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'wf-title';
+    titleEl.textContent = node.title ?? 'CONTENT';
+    bindInlineEdit(titleEl, (v) => { node.title = v; });
+
+    const subEl = document.createElement('div');
+    subEl.className = 'wf-subtitle';
+    subEl.textContent = node.subtitle ?? 'WATERFALL';
+    bindInlineEdit(subEl, (v) => { node.subtitle = v; });
+    headStack.append(titleEl, subEl);
+    topBar.appendChild(headStack);
+
+    const ctrls = document.createElement('div');
+    ctrls.className = 'table-controls';
+    ctrls.addEventListener('pointerdown', (e) => e.stopPropagation());
+    const lbl = document.createElement('label');
+    lbl.className = 'tbl-dim-lbl';
+    lbl.textContent = 'Số nhánh';
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.min = '1';
+    inp.max = '8';
+    inp.value = String(node.branches.length);
+    inp.className = 'tbl-dim-input';
+    inp.addEventListener('change', () => {
+      const target = Math.min(8, Math.max(1, Number(inp.value) || 1));
+      while (node.branches.length < target) {
+        node.branches.push({ title: `NHÁNH ${node.branches.length + 1}`, items: ['Kênh đăng'] });
+      }
+      node.branches.length = target;
+      node.w = Math.max(node.w, target * 145);
+      renderAll();
+      pushHistory();
+    });
+    lbl.appendChild(inp);
+    ctrls.appendChild(lbl);
+    topBar.appendChild(ctrls);
+    el.appendChild(topBar);
+
+    const rootPill = document.createElement('div');
+    rootPill.className = 'wf-root-pill';
+    rootPill.textContent = node.rootLabel ?? 'BÀI VIẾT DÀI';
+    bindInlineEdit(rootPill, (v) => { node.rootLabel = v; });
+    el.appendChild(rootPill);
+
+    const stem = document.createElement('div');
+    stem.className = 'wf-stem';
+    el.appendChild(stem);
+
+    const colsWrap = document.createElement('div');
+    colsWrap.className = 'wf-cols';
+
+    node.branches.forEach((br) => {
+      if (!Array.isArray(br.items)) br.items = [];
+      const col = document.createElement('div');
+      col.className = 'wf-col';
+
+      const colHead = document.createElement('div');
+      colHead.className = 'wf-col-head';
+      colHead.textContent = br.title || '';
+      bindInlineEdit(colHead, (v) => { br.title = v; });
+      col.appendChild(colHead);
+
+      const itemsWrap = document.createElement('div');
+      itemsWrap.className = 'wf-items';
+
+      br.items.forEach((itemTxt, idx) => {
+        const row = document.createElement('div');
+        row.className = 'wf-item-row';
+
+        const pill = document.createElement('div');
+        pill.className = 'wf-item-pill';
+        pill.textContent = itemTxt || '';
+        bindInlineEdit(pill, (v) => { br.items[idx] = v; });
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'wf-item-del';
+        delBtn.title = 'Xóa mục này';
+        delBtn.textContent = '×';
+        delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          br.items.splice(idx, 1);
+          renderAll();
+          pushHistory();
+        });
+
+        row.append(pill, delBtn);
+        itemsWrap.appendChild(row);
+      });
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'wf-add-btn';
+      addBtn.textContent = '+ Mục';
+      addBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      addBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        br.items.push('Kênh mới');
+        renderAll();
+        pushHistory();
+      });
+
+      col.append(itemsWrap, addBtn);
+      colsWrap.appendChild(col);
+    });
+
+    el.appendChild(colsWrap);
+  } else if (node.kind === 'emoji') {
+    el.style.height = `${node.h}px`;
+    const glyph = document.createElement('div');
+    glyph.className = 'emoji-glyph';
+    glyph.style.fontSize = `${Math.max(24, Math.round(Math.min(node.w, node.h) * 0.72))}px`;
+    glyph.textContent = node.emoji || '🔥';
+    el.appendChild(glyph);
+
+    const changeBtn = document.createElement('button');
+    changeBtn.className = 'emoji-change-btn';
+    changeBtn.textContent = 'Đổi';
+    changeBtn.title = 'Chọn biểu tượng cảm xúc khác';
+    changeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    changeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectItem('node', node.id);
+      openEmojiPicker(node, el);
+    });
+    el.appendChild(changeBtn);
   }
 
   // Apply custom font, size, background & border if saved on node
@@ -1338,6 +1591,10 @@ function createNodeElement(node) {
   el.addEventListener('dblclick', (e) => {
     if (e.target.closest('input') || e.target.closest('button')) return;
     e.stopPropagation();
+    if (node.kind === 'emoji') {
+      openEmojiPicker(node, el);
+      return;
+    }
     if (node.kind === 'image') {
       const titleHit = e.target.closest('[data-field="title"]');
       if (titleHit) enterFieldEdit(node, el, titleHit);
@@ -1855,8 +2112,12 @@ function startNodeResize(node, el, startEvent) {
         rafId = null;
         el.style.width = `${node.w}px`;
         el.style.minHeight = `${node.h}px`;
-        if (node.kind === 'shape' || node.kind === 'image' || node.kind === 'video' || node.kind === 'table' || node.kind === 'pyramid') {
+        if (node.kind === 'shape' || node.kind === 'image' || node.kind === 'video' || node.kind === 'table' || node.kind === 'pyramid' || node.kind === 'emoji') {
           el.style.height = `${node.h}px`;
+        }
+        if (node.kind === 'emoji') {
+          const glyph = el.querySelector('.emoji-glyph');
+          if (glyph) glyph.style.fontSize = `${Math.max(24, Math.round(Math.min(node.w, node.h) * 0.72))}px`;
         }
         nodeSizeCache.set(node.id, { w: node.w, h: node.h });
         updateArrowsForNode(node.id);
@@ -2815,6 +3076,10 @@ function addNodeFromBlueprint(bp, x, y) {
   setTool('select');
   renderAll();
   pushHistory();
+  if (node.kind === 'emoji') {
+    const dom = nodeElMap.get(node.id);
+    if (dom) openEmojiPicker(node, dom);
+  }
 }
 
 function setTool(tool) {
@@ -3439,6 +3704,89 @@ function exportBoardToPng() {
         }
       });
       ctx.textAlign = 'left';
+    } else if (n.kind === 'waterfall') {
+      ctx.fillStyle = n.customBg || '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = n.customBorder || '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const cx = n.x + nw / 2;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000000';
+      ctx.font = `800 22px ${fontFam}`;
+      ctx.fillText(n.title || 'CONTENT', cx, n.y + 34);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = `400 15px ${fontFam}`;
+      ctx.fillText(n.subtitle || 'WATERFALL', cx, n.y + 54);
+
+      const rootW = Math.min(nw - 40, Math.max(170, (n.rootLabel || '').length * 11 + 48));
+      const rootY = n.y + 68;
+      const rootH = 38;
+      drawRoundRect(ctx, cx - rootW / 2, rootY, rootW, rootH, 19);
+      ctx.fillStyle = '#000000';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 15px ${fontFam}`;
+      ctx.fillText(n.rootLabel || 'BÀI VIẾT DÀI', cx, rootY + 24);
+
+      const branches = n.branches || [];
+      const count = Math.max(1, branches.length);
+      const padX = 20;
+      const gapX = 10;
+      const colW = (nw - padX * 2 - gapX * (count - 1)) / count;
+      const railY = rootY + rootH + 18;
+      const colTopY = railY + 18;
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, rootY + rootH);
+      ctx.lineTo(cx, railY);
+      if (count > 1) {
+        ctx.moveTo(n.x + padX + colW / 2, railY);
+        ctx.lineTo(n.x + padX + (count - 1) * (colW + gapX) + colW / 2, railY);
+      }
+      branches.forEach((_, i) => {
+        const bx = n.x + padX + i * (colW + gapX) + colW / 2;
+        ctx.moveTo(bx, railY);
+        ctx.lineTo(bx, colTopY);
+      });
+      ctx.stroke();
+
+      branches.forEach((br, i) => {
+        const bx = n.x + padX + i * (colW + gapX);
+        const bcx = bx + colW / 2;
+        drawRoundRect(ctx, bx, colTopY, colW, 28, 14);
+        ctx.fillStyle = '#000000';
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 11.5px ${fontFam}`;
+        ctx.fillText((br.title || '').slice(0, 22), bcx, colTopY + 18);
+
+        let iy = colTopY + 36;
+        (br.items || []).forEach((it) => {
+          drawRoundRect(ctx, bx, iy, colW, 26, 13);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.fillStyle = '#1e293b';
+          ctx.font = `500 11px ${fontFam}`;
+          ctx.fillText(String(it || '').slice(0, 24), bcx, iy + 17);
+          iy += 32;
+        });
+      });
+      ctx.textAlign = 'left';
+    } else if (n.kind === 'emoji') {
+      const fs = Math.max(24, Math.round(Math.min(nw, nh) * 0.72));
+      ctx.font = `${fs}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(n.emoji || '🔥', n.x + nw / 2, n.y + nh / 2 + 2);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
     } else {
       ctx.fillStyle = n.customBg || (isNeon ? '#131126' : '#ffffff');
       ctx.fill();
@@ -4222,6 +4570,10 @@ function bindEvents() {
   window.addEventListener('pointerdown', (e) => {
     if (e.button === 2) return;
     if (!ctxMenu.contains(e.target)) closeCtxMenu();
+    const ep = $('emojiPicker');
+    if (ep && !ep.classList.contains('hidden') && !ep.contains(e.target) && !e.target.closest('.node-emoji')) {
+      closeEmojiPicker();
+    }
   });
 
   document.querySelectorAll('.close-modal').forEach((btn) => {
@@ -4306,6 +4658,7 @@ function bindEvents() {
       $('modalHelp').classList.remove('hidden');
     } else if (k === 'escape') {
       closeCtxMenu();
+      closeEmojiPicker();
       document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.add('hidden'));
       selectItem(null);
       setTool('select');
