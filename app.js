@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227j';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227j';
+import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227k';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227k';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -47,7 +47,6 @@ let penSize = 5;
 let spacePressed = false;
 let historyStack = [];
 let redoStack = [];
-let spawnOffset = 0;
 
 // Performance caches (prevent layout thrashing & full DOM rebuilds)
 const nodeDataMap = new Map();    // nodeId -> node object (O(1) lookup at 60Hz)
@@ -3279,9 +3278,8 @@ function renderPalette() {
     `;
 
     card.addEventListener('click', () => {
-      const center = screenToWorld(window.innerWidth / 2 + 70, window.innerHeight / 2);
-      spawnOffset = (spawnOffset + 26) % 130;
-      addNodeFromBlueprint(item.node, center.x - item.node.w / 2 + spawnOffset, center.y - item.node.h / 2 + spawnOffset);
+      const spot = findFreeSpot(item.node.w || 240, item.node.h || 120);
+      addNodeFromBlueprint(item.node, spot.x, spot.y);
     });
 
     card.addEventListener('dragstart', (e) => {
@@ -3336,6 +3334,92 @@ viewport.addEventListener('drop', (e) => {
   }
 });
 
+function findFreeSpot(w, h, prefX = null, prefY = null) {
+  const gap = 28;
+  let baseX = prefX;
+  let baseY = prefY;
+
+  if (baseX === null || baseY === null) {
+    const activeNode = selected?.type === 'node' ? nodeDataMap.get(selected.id) : null;
+    if (activeNode) {
+      const aSz = getCachedNodeSize(activeNode);
+      baseX = activeNode.x + aSz.w + 48;
+      baseY = activeNode.y;
+    } else {
+      const center = screenToWorld(window.innerWidth / 2 + 80, window.innerHeight / 2);
+      baseX = center.x - w / 2;
+      baseY = center.y - h / 2;
+    }
+  }
+
+  const overlapsAny = (x, y) => {
+    for (const n of state.nodes) {
+      const sz = getCachedNodeSize(n);
+      const padX = n.kind === 'shape' && n.shapeType === 'triangle' ? 40 : 0;
+      const padY = n.kind === 'shape' && n.shapeType === 'triangle' ? 32 : 0;
+      if (
+        x < n.x + sz.w + padX + gap &&
+        x + w + gap > n.x - padX &&
+        y < n.y + sz.h + padY + gap &&
+        y + h + gap > n.y - padY
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  if (!overlapsAny(baseX, baseY)) {
+    return { x: Math.round(baseX), y: Math.round(baseY) };
+  }
+
+  const stepX = Math.max(160, w + 36);
+  const stepY = Math.max(120, h + 36);
+  for (let ring = 1; ring <= 14; ring++) {
+    const candidates = [
+      [ring, 0],
+      [0, ring],
+      [ring, ring],
+      [-ring, 0],
+      [0, -ring],
+      [ring, -ring],
+      [-ring, ring],
+      [-ring, -ring],
+    ];
+    for (const [gx, gy] of candidates) {
+      const cx = baseX + gx * stepX;
+      const cy = baseY + gy * stepY;
+      if (!overlapsAny(cx, cy)) return { x: Math.round(cx), y: Math.round(cy) };
+    }
+  }
+  return { x: Math.round(baseX + stepX), y: Math.round(baseY + stepY) };
+}
+
+function ensureNodeInView(node) {
+  const sz = getCachedNodeSize(node);
+  const sx1 = node.x * state.zoom + state.pan.x;
+  const sy1 = node.y * state.zoom + state.pan.y;
+  const sx2 = (node.x + sz.w) * state.zoom + state.pan.x;
+  const sy2 = (node.y + sz.h) * state.zoom + state.pan.y;
+  const leftPad = palette.classList.contains('collapsed') ? 28 : 272;
+  const rightPad = 28;
+  const topPad = state.simEnabled ? 128 : 76;
+  const botPad = 96;
+
+  let dx = 0;
+  let dy = 0;
+  if (sx2 > window.innerWidth - rightPad) dx = window.innerWidth - rightPad - sx2;
+  else if (sx1 < leftPad) dx = leftPad - sx1;
+  if (sy2 > window.innerHeight - botPad) dy = window.innerHeight - botPad - sy2;
+  else if (sy1 < topPad) dy = topPad - sy1;
+
+  if (dx !== 0 || dy !== 0) {
+    state.pan.x = Math.round(state.pan.x + dx);
+    state.pan.y = Math.round(state.pan.y + dy);
+    applyStageTransformImmediate();
+  }
+}
+
 function addNodeFromBlueprint(bp, x, y) {
   const node = {
     ...clone(bp),
@@ -3347,6 +3431,7 @@ function addNodeFromBlueprint(bp, x, y) {
   selectItem('node', node.id, false);
   setTool('select');
   renderAll();
+  ensureNodeInView(node);
   pushHistory();
   if (node.kind === 'emoji') {
     const dom = nodeElMap.get(node.id);
@@ -3506,15 +3591,15 @@ function handleImagePaste(e) {
         }
         const displayW = Math.min(440, Math.max(240, w));
         const displayH = Math.max(180, Math.round((displayW / w) * h) + 42);
-        const center = screenToWorld(window.innerWidth / 2, window.innerHeight / 2);
+        const spot = findFreeSpot(displayW, displayH);
         const node = {
           id: uid('img'),
           kind: 'image',
           simRole: 'note',
           color: 'cyan',
           title: '',
-          x: Math.round(center.x - displayW / 2),
-          y: Math.round(center.y - displayH / 2),
+          x: spot.x,
+          y: spot.y,
           w: displayW,
           h: displayH,
           imageSrc: dataUrl,
@@ -3522,6 +3607,7 @@ function handleImagePaste(e) {
         state.nodes.push(node);
         selectItem('node', node.id, false);
         renderAll();
+        ensureNodeInView(node);
         pushHistory();
         showToast('Đã dán khung hình ảnh');
       });
