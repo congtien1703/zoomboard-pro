@@ -2350,24 +2350,6 @@ body.dragging .arrow-flow {
 .ctx-btn.active { background: #38bdf8; color: #082f49; }
 .ctx-btn.danger { color: #fb7185; }
 
-.install-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.install-box {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--btn-bg);
-  border: 1px solid var(--panel-border);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.install-box strong { display: block; margin-bottom: 6px; font-size: 13.5px; }
-.install-box ol { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
-
 /* =========================================================
    MODALS & TOAST
    ========================================================= */
