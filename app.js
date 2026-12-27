@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227h';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227h';
+import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227i';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227i';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -4393,9 +4393,29 @@ function bindEvents() {
     }
   });
   $('btnImportDirect').addEventListener('click', () => $('fileImportJson').click());
-  $('btnExportDirect').addEventListener('click', exportProjectJson);
+  const exportMenu = $('exportMenu');
+  const closeExportMenu = () => exportMenu.classList.add('hidden');
+  $('btnExportDirect').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = exportMenu.classList.contains('hidden');
+    closeCtxMenu();
+    closeEmojiPicker();
+    if (!willOpen) return closeExportMenu();
+    const r = e.currentTarget.getBoundingClientRect();
+    exportMenu.classList.remove('hidden');
+    const mw = exportMenu.offsetWidth || 224;
+    exportMenu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - mw - 8))}px`;
+    exportMenu.style.top = `${Math.round(r.bottom + 6)}px`;
+  });
+  $('btnExportJsonMenu').addEventListener('click', () => {
+    closeExportMenu();
+    exportProjectJson();
+  });
+  $('btnExportPngMenu').addEventListener('click', () => {
+    closeExportMenu();
+    exportBoardToPng();
+  });
   $('btnTheme').addEventListener('click', () => setTheme(state.theme === 'neon' ? 'white' : 'neon'));
-  $('btnExportPng').addEventListener('click', exportBoardToPng);
   $('btnSaveMenu').addEventListener('click', () => {
     $('lessonNameInput').value = state.title;
     renderSavedLessons();
@@ -4954,6 +4974,7 @@ function bindEvents() {
   window.addEventListener('pointerdown', (e) => {
     if (e.button === 2) return;
     if (!ctxMenu.contains(e.target)) closeCtxMenu();
+    if (!exportMenu.contains(e.target) && !e.target.closest('#btnExportDirect')) closeExportMenu();
     const ep = $('emojiPicker');
     if (ep && !ep.classList.contains('hidden') && !ep.contains(e.target) && !e.target.closest('.node-emoji')) {
       closeEmojiPicker();
@@ -5045,6 +5066,7 @@ function bindEvents() {
       $('modalHelp').classList.remove('hidden');
     } else if (k === 'escape') {
       closeCtxMenu();
+      closeExportMenu();
       closeEmojiPicker();
       document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.add('hidden'));
       selectItem(null);
