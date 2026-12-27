@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/zoomboardpro/styles.css?v=20261227g" />
+  <link rel="stylesheet" href="/zoomboardpro/styles.css?v=20261227h" />
 </head>
 <body>
   <!-- TOP HEADER -->
@@ -63,16 +63,6 @@
       <button id="btnTheme" class="pill-btn" title="Chuyển nền Tối Neon / Bảng trắng (D)">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         <span id="themeLabel">Nền Neon</span>
-      </button>
-
-      <button id="btnInstallApp" class="pill-btn" title="Thêm ZoomBoard Pro vào màn hình chính (Android & iOS)">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/><path d="M9 10l3 3 3-3M12 6v7"/></svg>
-        <span>Cài app</span>
-      </button>
-
-      <button id="btnCopyPng" class="pill-btn" title="Copy ảnh bảng 2x vào Clipboard để dán thẳng vào Zalo (Ctrl+V)">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        <span>Copy ảnh</span>
       </button>
 
       <button id="btnExportPng" class="pill-btn" title="Tải bảng thành ảnh PNG sắc nét 2x">
@@ -435,37 +425,8 @@
         <div><kbd>Space</kbd> Giữ để kéo di chuyển bảng</div>
         <div><kbd>Ctrl/Cmd + Z</kbd> Hoàn tác</div>
         <div><kbd>Ctrl/Cmd + V</kbd> Dán ảnh trực tiếp lên bảng</div>
+        <div><kbd>Shift + C</kbd> Copy ảnh bảng 2x dán thẳng vào Zalo</div>
         <div><kbd>C</kbd> Mở đồng hồ đếm ngược bài tập</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: INSTALL TO HOME SCREEN (ANDROID & IOS) -->
-  <div id="modalInstall" class="modal-backdrop hidden">
-    <div class="modal-card panel-surface">
-      <div class="modal-head">
-        <div>
-          <h2>Thêm ZoomBoard Pro vào màn hình chính</h2>
-          <p>Mở toàn màn hình mượt như ứng dụng gốc trên điện thoại & máy tính bảng.</p>
-        </div>
-        <button class="icon-btn close-modal" data-close="modalInstall">✕</button>
-      </div>
-      <div class="install-steps">
-        <div class="install-box">
-          <strong>🍎 Trên iPhone / iPad (Safari):</strong>
-          <ol>
-            <li>Bấm biểu tượng <b>Chia sẻ</b> (ô vuông có mũi tên hướng lên) ở thanh dưới cùng.</li>
-            <li>Cuộn xuống chọn <b>Thêm vào MH chính (Add to Home Screen)</b>.</li>
-            <li>Bấm <b>Thêm</b> ở góc phải trên.</li>
-          </ol>
-        </div>
-        <div class="install-box">
-          <strong>🤖 Trên Android (Chrome / Edge):</strong>
-          <ol>
-            <li>Bấm nút <b>Cài đặt ngay</b> (nếu trình duyệt hỗ trợ) hoặc bấm dấu <b>⋮</b> góc phải trên.</li>
-            <li>Chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b>.</li>
-          </ol>
-        </div>
       </div>
     </div>
   </div>
@@ -476,6 +437,6 @@
   <!-- TOAST -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="/zoomboardpro/app.js?v=20261227g"></script>
+  <script type="module" src="/zoomboardpro/app.js?v=20261227h"></script>
 </body>
 </html>
