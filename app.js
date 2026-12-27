@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227m';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227m';
+import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227n';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227n';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -104,7 +104,7 @@ const clone = (obj) => JSON.parse(JSON.stringify(obj));
 // =========================================================
 const VALID_HEX = /^#[0-9a-fA-F]{3,8}$/;
 const VALID_IMAGE_DATA_URL = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i;
-const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video', 'table', 'waterfall', 'emoji', 'compare', 'mindmap']);
+const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video', 'table', 'waterfall', 'emoji', 'compare', 'mindmap', 'orgchart']);
 const ALLOWED_HTML_TAGS = new Set(['B', 'I', 'U', 'S', 'STRONG', 'EM', 'BR', 'DIV', 'P', 'UL', 'OL', 'LI', 'SPAN', 'FONT']);
 const ALLOWED_FONT_FAMILIES = new Set([
   "'Be Vietnam Pro', sans-serif",
@@ -243,6 +243,17 @@ function sanitizeMindmapTree(raw, depth = 0) {
   return { id, text, children };
 }
 
+function sanitizeOrgTree(raw, depth = 0) {
+  const safe = raw && typeof raw === 'object' ? raw : {};
+  const id = typeof safe.id === 'string' && safe.id ? safe.id : uid('org');
+  const title = typeof safe.title === 'string' ? safe.title.slice(0, 100) : (depth === 0 ? 'GIÁM ĐỐC' : 'Bộ phận mới');
+  const role = typeof safe.role === 'string' ? safe.role.slice(0, 120) : '';
+  const children = depth < 7 && Array.isArray(safe.children)
+    ? safe.children.slice(0, 20).map((c) => sanitizeOrgTree(c, depth + 1))
+    : [];
+  return { id, title, role, children };
+}
+
 function validateProjectPayload(parsed) {
   if (!parsed || typeof parsed !== 'object') return null;
   const nodes = Array.isArray(parsed.nodes)
@@ -313,6 +324,10 @@ function validateProjectPayload(parsed) {
             clean.rightBody = typeof n.rightBody === 'string' ? n.rightBody : '';
           } else if (clean.kind === 'mindmap') {
             clean.mindmap = sanitizeMindmapTree(n.mindmap, 0);
+          } else if (clean.kind === 'orgchart') {
+            clean.orgRoots = Array.isArray(n.orgRoots) && n.orgRoots.length
+              ? n.orgRoots.slice(0, 6).map((r) => sanitizeOrgTree(r, 0))
+              : [sanitizeOrgTree(null, 0)];
           }
           return clean;
         })
@@ -956,6 +971,250 @@ function renderMindmapInside(node, el, focusMmId = null) {
     el.insertBefore(canvas, firstPort);
   } else {
     el.append(hint, canvas);
+  }
+  requestAnimationFrame(drawLinks);
+}
+
+function renderOrgChartInside(node, el, focusOrgId = null) {
+  if (!Array.isArray(node.orgRoots) || !node.orgRoots.length) {
+    node.orgRoots = [sanitizeOrgTree(null, 0)];
+  }
+  el.querySelector('.org-top-bar')?.remove();
+  el.querySelector('.org-canvas')?.remove();
+
+  const topBar = document.createElement('div');
+  topBar.className = 'org-top-bar';
+  const hint = document.createElement('span');
+  hint.className = 'org-hint';
+  hint.textContent = 'Nhấn đúp để sửa · Tab thêm cấp dưới · Bấm + dưới thẻ để rẽ nhánh';
+
+  const addRootBtn = document.createElement('button');
+  addRootBtn.className = 'org-add-root-btn';
+  addRootBtn.textContent = '+ Thêm đầu nhánh';
+  addRootBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+  addRootBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (node.orgRoots.length >= 6) return showToast('Tối đa 6 đầu nhánh song song');
+    const nr = { id: uid('org'), title: `ĐẦU NHÁNH ${node.orgRoots.length + 1}`, role: '', children: [] };
+    node.orgRoots.push(nr);
+    renderOrgChartInside(node, el, nr.id);
+    pushHistory();
+  });
+  topBar.append(hint, addRootBtn);
+
+  const canvas = document.createElement('div');
+  canvas.className = 'org-canvas';
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const linksSvg = document.createElementNS(ns, 'svg');
+  linksSvg.setAttribute('class', 'org-links-svg');
+  canvas.appendChild(linksSvg);
+
+  const cardMap = new Map();
+  const edges = [];
+
+  const drawLinks = () => {
+    const cRect = canvas.getBoundingClientRect();
+    const z = state.zoom || 1;
+    linksSvg.innerHTML = '';
+    for (const { fromId, toId, color } of edges) {
+      const pEl = cardMap.get(fromId);
+      const cEl = cardMap.get(toId);
+      if (!pEl || !cEl) continue;
+      const pr = pEl.getBoundingClientRect();
+      const cr = cEl.getBoundingClientRect();
+      const x1 = (pr.left + pr.width / 2 - cRect.left) / z;
+      const y1 = (pr.bottom - cRect.top) / z;
+      const x2 = (cr.left + cr.width / 2 - cRect.left) / z;
+      const y2 = (cr.top - cRect.top) / z;
+      const my = y1 + (y2 - y1) * 0.5;
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x1.toFixed(1)} ${my.toFixed(1)} L ${x2.toFixed(1)} ${my.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', '2.2');
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('stroke-linejoin', 'round');
+      path.setAttribute('stroke-opacity', '0.72');
+      linksSvg.appendChild(path);
+    }
+    measureAndCacheNodeSize(node, el);
+    updateArrowsForNode(node.id);
+  };
+
+  let linkRaf = null;
+  const scheduleLinks = () => {
+    if (linkRaf) return;
+    linkRaf = requestAnimationFrame(() => {
+      linkRaf = null;
+      drawLinks();
+    });
+  };
+
+  const buildSubtree = (item, depth, branchColor, parentArr, idxInParent) => {
+    const subtreeEl = document.createElement('div');
+    subtreeEl.className = 'org-subtree';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'org-card-wrap';
+    wrap.style.setProperty('--org-color', branchColor);
+
+    const card = document.createElement('div');
+    card.className = `org-card ${depth === 0 ? 'org-lvl-0' : depth === 1 ? 'org-lvl-1' : 'org-lvl-sub'}`;
+    cardMap.set(item.id, card);
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'org-card-title';
+    titleEl.contentEditable = 'false';
+    titleEl.spellcheck = false;
+    titleEl.textContent = item.title || '';
+
+    const roleEl = document.createElement('div');
+    roleEl.className = 'org-card-role';
+    roleEl.contentEditable = 'false';
+    roleEl.spellcheck = false;
+    roleEl.textContent = item.role || '';
+
+    const activateField = (targetEl) => {
+      selectItem('node', node.id);
+      targetEl.contentEditable = 'true';
+      el.classList.add('is-editing');
+      targetEl.focus();
+      const range = document.createRange();
+      range.selectNodeContents(targetEl);
+      range.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    };
+
+    const bindField = (fieldDom, key) => {
+      fieldDom.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        activateField(fieldDom);
+      });
+      fieldDom.addEventListener('pointerdown', (e) => {
+        if (fieldDom.isContentEditable) e.stopPropagation();
+      });
+      fieldDom.addEventListener('paste', (e) => {
+        const plain = e.clipboardData?.getData('text/plain');
+        if (typeof plain === 'string') {
+          e.preventDefault();
+          document.execCommand('insertText', false, plain.replace(/\s+/g, ' '));
+        }
+      });
+      fieldDom.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          e.stopPropagation();
+          const child = { id: uid('org'), title: 'Nhánh mới', role: '', children: [] };
+          item.children.push(child);
+          renderOrgChartInside(node, el, child.id);
+          pushHistory();
+        } else if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (key === 'title') {
+            fieldDom.contentEditable = 'false';
+            activateField(roleEl);
+          } else {
+            const sib = { id: uid('org'), title: 'Nhánh mới', role: '', children: [] };
+            if (depth === 0) {
+              if (node.orgRoots.length < 6) node.orgRoots.splice(idxInParent + 1, 0, sib);
+            } else if (parentArr) {
+              parentArr.splice(idxInParent + 1, 0, sib);
+            }
+            renderOrgChartInside(node, el, sib.id);
+            pushHistory();
+          }
+        } else if (e.key === 'Escape') {
+          fieldDom.blur();
+        }
+      });
+      fieldDom.addEventListener('input', () => {
+        item[key] = fieldDom.innerText;
+        scheduleLinks();
+        scheduleAutosave();
+      });
+      fieldDom.addEventListener('blur', () => {
+        fieldDom.contentEditable = 'false';
+        el.classList.remove('is-editing');
+        pushHistory();
+      });
+    };
+
+    bindField(titleEl, 'title');
+    bindField(roleEl, 'role');
+    card.append(titleEl, roleEl);
+
+    card.addEventListener('dblclick', (e) => {
+      if (e.target === titleEl || e.target === roleEl) return;
+      e.stopPropagation();
+      activateField(titleEl);
+    });
+
+    const addChildBtn = document.createElement('button');
+    addChildBtn.className = 'org-add-child';
+    addChildBtn.title = 'Rẽ nhánh xuống cấp dưới (Tab)';
+    addChildBtn.textContent = '+';
+    addChildBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    addChildBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const child = { id: uid('org'), title: 'Nhánh mới', role: '', children: [] };
+      item.children.push(child);
+      renderOrgChartInside(node, el, child.id);
+      pushHistory();
+    });
+
+    wrap.append(card, addChildBtn);
+
+    if (depth > 0 || node.orgRoots.length > 1) {
+      const delBtn = document.createElement('button');
+      delBtn.className = 'org-del-btn';
+      delBtn.title = 'Xóa nhánh này';
+      delBtn.textContent = '×';
+      delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        parentArr.splice(idxInParent, 1);
+        renderOrgChartInside(node, el);
+        pushHistory();
+      });
+      wrap.appendChild(delBtn);
+    }
+
+    subtreeEl.appendChild(wrap);
+
+    if (item.children && item.children.length) {
+      const childrenEl = document.createElement('div');
+      childrenEl.className = 'org-children';
+      item.children.forEach((child, cIdx) => {
+        const nextColor = depth === 0
+          ? MINDMAP_BRANCH_COLORS[cIdx % MINDMAP_BRANCH_COLORS.length]
+          : branchColor;
+        edges.push({ fromId: item.id, toId: child.id, color: nextColor });
+        childrenEl.appendChild(buildSubtree(child, depth + 1, nextColor, item.children, cIdx));
+      });
+      subtreeEl.appendChild(childrenEl);
+    }
+
+    if (focusOrgId && item.id === focusOrgId) {
+      requestAnimationFrame(() => activateField(titleEl));
+    }
+    return subtreeEl;
+  };
+
+  node.orgRoots.forEach((rootItem, rIdx) => {
+    const rootAccent = MINDMAP_BRANCH_COLORS[rIdx % MINDMAP_BRANCH_COLORS.length];
+    canvas.appendChild(buildSubtree(rootItem, 0, rootAccent, node.orgRoots, rIdx));
+  });
+
+  const firstPort = el.querySelector('.port');
+  if (firstPort) {
+    el.insertBefore(topBar, firstPort);
+    el.insertBefore(canvas, firstPort);
+  } else {
+    el.append(topBar, canvas);
   }
   requestAnimationFrame(drawLinks);
 }
@@ -1968,6 +2227,8 @@ function createNodeElement(node) {
     el.querySelector('[data-field="rightBody"]').textContent = node.rightBody || '';
   } else if (node.kind === 'mindmap') {
     renderMindmapInside(node, el);
+  } else if (node.kind === 'orgchart') {
+    renderOrgChartInside(node, el);
   }
 
   // Apply custom font, size, background & border if saved on node
@@ -2343,7 +2604,7 @@ function alignSelectedNodes(mode) {
 }
 
 function showTextFormatBar(node) {
-  if (!node || ['pyramid', 'waterfall', 'table', 'emoji', 'mindmap'].includes(node.kind)) {
+  if (!node || ['pyramid', 'waterfall', 'table', 'emoji', 'mindmap', 'orgchart'].includes(node.kind)) {
     textFormatBar.classList.add('hidden');
     return;
   }
@@ -4801,6 +5062,70 @@ function renderBoardToCanvas() {
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(pEl.innerText || '', px + pw / 2, py + ph / 2);
+        }
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+      }
+    } else if (n.kind === 'orgchart' && Array.isArray(n.orgRoots)) {
+      ctx.fillStyle = n.customBg || '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = n.customBorder || '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const domNode = nodeElMap.get(n.id);
+      const canvasDom = domNode?.querySelector('.org-canvas');
+      if (domNode && canvasDom) {
+        const nodeRect = domNode.getBoundingClientRect();
+        const cRect = canvasDom.getBoundingClientRect();
+        const z = state.zoom || 1;
+        const offX = (cRect.left - nodeRect.left) / z;
+        const offY = (cRect.top - nodeRect.top) / z;
+
+        ctx.save();
+        ctx.translate(n.x + offX, n.y + offY);
+        for (const lp of domNode.querySelectorAll('.org-links-svg path')) {
+          const nums = (lp.getAttribute('d') || '').match(/-?\d+(\.\d+)?/g)?.map(Number);
+          if (nums && nums.length >= 8) {
+            ctx.beginPath();
+            ctx.moveTo(nums[0], nums[1]);
+            ctx.lineTo(nums[2], nums[3]);
+            ctx.lineTo(nums[4], nums[5]);
+            ctx.lineTo(nums[6], nums[7]);
+            ctx.strokeStyle = lp.getAttribute('stroke') || '#0284c7';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        for (const cEl of domNode.querySelectorAll('.org-card')) {
+          const cr = cEl.getBoundingClientRect();
+          const cx = n.x + (cr.left - nodeRect.left) / z;
+          const cy = n.y + (cr.top - nodeRect.top) / z;
+          const cw = cr.width / z;
+          const ch = cr.height / z;
+          const cs = getComputedStyle(cEl);
+          drawRoundRect(ctx, cx, cy, cw, ch, 12);
+          ctx.fillStyle = cEl.classList.contains('org-lvl-0') ? '#0f172a' : (cs.backgroundColor || '#ffffff');
+          ctx.fill();
+          ctx.strokeStyle = cEl.classList.contains('org-lvl-sub') ? cs.borderLeftColor : cs.borderTopColor;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          const tTxt = cEl.querySelector('.org-card-title')?.innerText || '';
+          const rTxt = cEl.querySelector('.org-card-role')?.innerText || '';
+          ctx.fillStyle = cs.color || '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `800 13px ${fontFam}`;
+          ctx.fillText(tTxt, cx + cw / 2, rTxt ? cy + ch / 2 - 7 : cy + ch / 2);
+          if (rTxt) {
+            ctx.font = `400 11px ${fontFam}`;
+            ctx.globalAlpha = 0.78;
+            ctx.fillText(rTxt, cx + cw / 2, cy + ch / 2 + 10);
+            ctx.globalAlpha = 1;
+          }
         }
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
