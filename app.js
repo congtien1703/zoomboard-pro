@@ -589,6 +589,48 @@ function applyNodeVisualStyles(node, el) {
   }
 }
 
+const FUNNEL_TIER_COLORS = [
+  '#0b2e33', '#103c42', '#166556', '#ea4c0b', '#f95c14', '#0284c7', '#7c3aed', '#db2777',
+];
+
+function getFunnelTrapezoid(mode, i, total) {
+  const n = Math.max(1, total);
+  let topW = 100;
+  let botW = 100;
+  if (mode === 'reverse') {
+    if (n >= 4 && i === 0) {
+      topW = 38;
+      botW = 38;
+    } else {
+      const steps = n >= 4 ? n - 1 : n;
+      const idx = n >= 4 ? i - 1 : i;
+      topW = 38 + (idx / steps) * 62;
+      botW = 38 + ((idx + 1) / steps) * 62;
+    }
+  } else if (mode === 'hybrid') {
+    const half = n / 2;
+    const wAt = (pos) => (pos <= half
+      ? 100 - (pos / half) * 60
+      : 40 + ((pos - half) / (n - half)) * 60);
+    topW = wAt(i);
+    botW = wAt(i + 1);
+  } else {
+    if (n >= 4 && i === n - 1) {
+      topW = 38;
+      botW = 38;
+    } else {
+      const steps = n >= 4 ? n - 1 : n;
+      topW = 100 - (i / steps) * 62;
+      botW = 100 - ((i + 1) / steps) * 62;
+    }
+  }
+  const tl = Number(((100 - topW) / 2).toFixed(2));
+  const tr = Number((100 - tl).toFixed(2));
+  const bl = Number(((100 - botW) / 2).toFixed(2));
+  const br = Number((100 - bl).toFixed(2));
+  return { tl, tr, bl, br };
+}
+
 function enterFieldEdit(node, el, fieldEl) {
   if (!fieldEl) return;
   fieldEl.contentEditable = 'true';
@@ -809,6 +851,7 @@ function createNodeElement(node) {
     }
     el.appendChild(stageBox);
   } else if (node.kind === 'table') {
+    el.style.height = `${node.h}px`;
     if (!node.table || typeof node.table !== 'object') {
       node.table = { rows: 3, cols: 3, headerBg: '#0f172a', rowHeaderBg: '#f1f5f9', zebraBg: '#f8fafc', cells: [], cellColors: {} };
     }
@@ -876,11 +919,13 @@ function createNodeElement(node) {
 
     ctrls.appendChild(makeDimInput('Hàng', tbl.rows, 1, 12, (n) => {
       tbl.rows = n;
+      node.h = Math.max(node.h, 64 + n * 42);
       renderAll();
       pushHistory();
     }));
     ctrls.appendChild(makeDimInput('Cột', tbl.cols, 1, 10, (n) => {
       tbl.cols = n;
+      node.w = Math.max(node.w, 80 + n * 115);
       renderAll();
       pushHistory();
     }));
@@ -982,7 +1027,10 @@ function createNodeElement(node) {
     }
 
     tableEl.appendChild(tbody);
-    el.appendChild(tableEl);
+    const tableWrap = document.createElement('div');
+    tableWrap.className = 'table-wrap';
+    tableWrap.appendChild(tableEl);
+    el.appendChild(tableWrap);
     paintTableCells();
   } else if (node.kind === 'shape') {
     const fillHex = sanitizeColor(node.customBg, '#ffffff');
@@ -1093,12 +1141,26 @@ function createNodeElement(node) {
     el.querySelector('[data-sim-key="traffic"]').value = String(parseSmartNumber(node.sim?.traffic));
     el.querySelector('[data-sim-key="spend"]').value = formatRawInput(parseSmartNumber(node.sim?.spend));
   } else if (node.kind === 'pyramid') {
+    el.style.height = `${node.h}px`;
+    const mode = node.pyramidMode || 'normal';
+    if (!Array.isArray(node.tiers) || !node.tiers.length) {
+      node.tiers = [
+        { label: 'TẦNG 1', sub: '' },
+        { label: 'TẦNG 2', sub: '' },
+        { label: 'TẦNG 3', sub: '' },
+      ];
+    }
+
+    const topBar = document.createElement('div');
+    topBar.className = 'pyramid-top-bar';
+
     const header = document.createElement('div');
     header.className = 'pyramid-header';
     header.contentEditable = 'false';
     header.spellcheck = false;
     header.textContent = node.title || 'PHỄU MARKETING';
     header.addEventListener('dblclick', (e) => { e.stopPropagation(); enterFieldEdit(node, el, header); });
+    header.addEventListener('pointerdown', (e) => { if (header.isContentEditable) e.stopPropagation(); });
     header.addEventListener('input', () => {
       node.title = header.textContent;
       scheduleAutosave();
@@ -1108,49 +1170,105 @@ function createNodeElement(node) {
       el.classList.remove('is-editing');
       pushHistory();
     });
-    el.appendChild(header);
+    topBar.appendChild(header);
 
-    (node.tiers || []).forEach((tier) => {
+    const ctrls = document.createElement('div');
+    ctrls.className = 'table-controls';
+    ctrls.addEventListener('pointerdown', (e) => e.stopPropagation());
+    const minTiers = mode === 'hybrid' ? 3 : 2;
+    const lbl = document.createElement('label');
+    lbl.className = 'tbl-dim-lbl';
+    lbl.textContent = 'Số tầng';
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.min = String(minTiers);
+    inp.max = '8';
+    inp.value = String(node.tiers.length);
+    inp.className = 'tbl-dim-input';
+    inp.addEventListener('change', () => {
+      const targetCount = Math.min(8, Math.max(minTiers, Number(inp.value) || minTiers));
+      while (node.tiers.length < targetCount) {
+        node.tiers.push({ label: `TẦNG ${node.tiers.length + 1}`, sub: '' });
+      }
+      node.tiers.length = targetCount;
+      node.h = Math.max(node.h, 64 + targetCount * 68);
+      renderAll();
+      pushHistory();
+    });
+    lbl.appendChild(inp);
+    ctrls.appendChild(lbl);
+    topBar.appendChild(ctrls);
+    el.appendChild(topBar);
+
+    const tiersWrap = document.createElement('div');
+    tiersWrap.className = 'pyramid-tiers-wrap';
+    const total = node.tiers.length;
+
+    node.tiers.forEach((tier, idx) => {
+      const { tl, tr, bl, br } = getFunnelTrapezoid(mode, idx, total);
+      const bg = tier.bg && /^#[0-9a-f]{3,8}$/i.test(tier.bg)
+        ? tier.bg
+        : FUNNEL_TIER_COLORS[idx % FUNNEL_TIER_COLORS.length];
+
       const row = document.createElement('div');
       row.className = 'pyramid-tier';
-      row.style.width = `${tier.width}%`;
-      row.style.background = tier.bg;
+      row.style.background = bg;
+      row.style.clipPath = `polygon(${tl}% 0%, ${tr}% 0%, ${br}% 100%, ${bl}% 100%)`;
 
-      const lbl = document.createElement('span');
-      lbl.contentEditable = 'false';
-      lbl.spellcheck = false;
-      lbl.textContent = tier.label;
-      lbl.addEventListener('dblclick', (e) => { e.stopPropagation(); enterFieldEdit(node, el, lbl); });
-      lbl.addEventListener('input', () => {
-        tier.label = lbl.textContent;
+      const titleSpan = document.createElement('div');
+      titleSpan.className = 'tier-title';
+      titleSpan.contentEditable = 'false';
+      titleSpan.spellcheck = false;
+      titleSpan.textContent = tier.label || '';
+
+      const subSpan = document.createElement('div');
+      subSpan.className = 'tier-sub';
+      subSpan.contentEditable = 'false';
+      subSpan.spellcheck = false;
+      subSpan.textContent = tier.sub ?? tier.stat ?? '';
+
+      titleSpan.addEventListener('dblclick', (e) => { e.stopPropagation(); enterFieldEdit(node, el, titleSpan); });
+      titleSpan.addEventListener('pointerdown', (e) => { if (titleSpan.isContentEditable) e.stopPropagation(); });
+      titleSpan.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          titleSpan.contentEditable = 'false';
+          enterFieldEdit(node, el, subSpan);
+        }
+      });
+      titleSpan.addEventListener('input', () => {
+        tier.label = titleSpan.innerText;
         scheduleAutosave();
       });
-      lbl.addEventListener('blur', () => {
-        lbl.contentEditable = 'false';
+      titleSpan.addEventListener('blur', () => {
+        titleSpan.contentEditable = 'false';
         el.classList.remove('is-editing');
         pushHistory();
       });
 
-      const st = document.createElement('span');
-      st.className = 'tier-stat';
-      st.contentEditable = 'false';
-      st.spellcheck = false;
-      st.textContent = tier.stat;
-      st.addEventListener('dblclick', (e) => { e.stopPropagation(); enterFieldEdit(node, el, st); });
-      st.addEventListener('input', () => {
-        tier.stat = st.textContent;
+      subSpan.addEventListener('dblclick', (e) => { e.stopPropagation(); enterFieldEdit(node, el, subSpan); });
+      subSpan.addEventListener('pointerdown', (e) => { if (subSpan.isContentEditable) e.stopPropagation(); });
+      subSpan.addEventListener('input', () => {
+        tier.sub = subSpan.innerText;
         scheduleAutosave();
       });
-      st.addEventListener('blur', () => {
-        st.contentEditable = 'false';
+      subSpan.addEventListener('blur', () => {
+        subSpan.contentEditable = 'false';
         el.classList.remove('is-editing');
         pushHistory();
       });
 
-      row.appendChild(lbl);
-      row.appendChild(st);
-      el.appendChild(row);
+      row.addEventListener('dblclick', (e) => {
+        if (e.target === titleSpan || e.target === subSpan) return;
+        e.stopPropagation();
+        enterFieldEdit(node, el, titleSpan);
+      });
+
+      row.append(titleSpan, subSpan);
+      tiersWrap.appendChild(row);
     });
+
+    el.appendChild(tiersWrap);
   }
 
   // Apply custom font, size, background & border if saved on node
@@ -1172,9 +1290,36 @@ function createNodeElement(node) {
       selectItem('node', node.id);
       enterFieldEdit(node, el, fieldEl);
     });
+    fieldEl.addEventListener('keydown', (e) => {
+      if (field === 'title' && e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        const bodyTarget = el.querySelector('[data-field="body"]');
+        if (bodyTarget) {
+          fieldEl.contentEditable = 'false';
+          enterFieldEdit(node, el, bodyTarget);
+          const range = document.createRange();
+          range.selectNodeContents(bodyTarget);
+          range.collapse(false);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+        } else {
+          fieldEl.blur();
+        }
+      }
+    });
     fieldEl.addEventListener('input', () => {
       node[field] = fieldEl.innerText;
       if (field === 'body') node.bodyHtml = fieldEl.innerHTML;
+      if (node.kind === 'shape' && node.shapeType !== 'triangle') {
+        const inner = el.querySelector('.shape-inner');
+        if (inner && inner.scrollHeight + 24 > node.h) {
+          node.h = inner.scrollHeight + 24;
+          el.style.height = `${node.h}px`;
+        }
+      }
+      measureAndCacheNodeSize(node, el);
+      updateArrowsForNode(node.id);
       scheduleAutosave();
     });
     fieldEl.addEventListener('blur', () => {
@@ -1710,7 +1855,9 @@ function startNodeResize(node, el, startEvent) {
         rafId = null;
         el.style.width = `${node.w}px`;
         el.style.minHeight = `${node.h}px`;
-        if (node.kind === 'shape' || node.kind === 'image' || node.kind === 'video') el.style.height = `${node.h}px`;
+        if (node.kind === 'shape' || node.kind === 'image' || node.kind === 'video' || node.kind === 'table' || node.kind === 'pyramid') {
+          el.style.height = `${node.h}px`;
+        }
         nodeSizeCache.set(node.id, { w: node.w, h: node.h });
         updateArrowsForNode(node.id);
       });
@@ -3248,27 +3395,50 @@ function exportBoardToPng() {
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.fillStyle = isNeon ? '#f8fafc' : '#0f172a';
-      ctx.font = `800 13.5px ${fontFam}`;
+      ctx.font = `800 14px ${fontFam}`;
       ctx.textAlign = 'center';
       ctx.fillText(n.title || '', n.x + nw / 2, n.y + 26);
-      ctx.textAlign = 'left';
-      let py = n.y + 42;
-      (n.tiers || []).forEach((t, i) => {
-        const tw = ((nw - 28) * t.width) / 100;
-        const tx = n.x + (nw - tw) / 2;
-        const colors = ['#0284c7', '#7c3aed', '#e11d48', '#d97706', '#16a34a'];
-        drawRoundRect(ctx, tx, py, tw, 42, 9);
-        ctx.fillStyle = colors[i % colors.length];
+
+      const tiers = n.tiers || [];
+      const mode = n.pyramidMode || 'normal';
+      const innerX = n.x + 12;
+      const innerW = nw - 24;
+      const innerTop = n.y + 42;
+      const innerH = Math.max(80, nh - 54);
+      const gap = 3;
+      const tierH = (innerH - gap * Math.max(0, tiers.length - 1)) / Math.max(1, tiers.length);
+
+      tiers.forEach((t, i) => {
+        const { tl, tr, bl, br } = getFunnelTrapezoid(mode, i, tiers.length);
+        const y0 = innerTop + i * (tierH + gap);
+        const y1 = y0 + tierH;
+        const fill = t.bg && /^#[0-9a-f]{3,8}$/i.test(t.bg)
+          ? t.bg
+          : FUNNEL_TIER_COLORS[i % FUNNEL_TIER_COLORS.length];
+
+        ctx.beginPath();
+        ctx.moveTo(innerX + (tl / 100) * innerW, y0);
+        ctx.lineTo(innerX + (tr / 100) * innerW, y0);
+        ctx.lineTo(innerX + (br / 100) * innerW, y1);
+        ctx.lineTo(innerX + (bl / 100) * innerW, y1);
+        ctx.closePath();
+        ctx.fillStyle = fill;
         ctx.fill();
+
+        const subTxt = t.sub ?? t.stat ?? '';
+        const cx = innerX + innerW / 2;
+        const cy = y0 + tierH / 2;
         ctx.fillStyle = '#ffffff';
-        ctx.font = `700 12.5px ${fontFam}`;
-        ctx.fillText(t.label, tx + 12, py + 25);
-        ctx.textAlign = 'right';
-        ctx.font = '600 11px "JetBrains Mono", monospace';
-        ctx.fillText(t.stat, tx + tw - 12, py + 25);
-        ctx.textAlign = 'left';
-        py += 50;
+        ctx.textAlign = 'center';
+        ctx.font = `800 13px ${fontFam}`;
+        ctx.fillText(t.label || '', cx, subTxt ? cy - 3 : cy + 4);
+        if (subTxt) {
+          ctx.fillStyle = 'rgba(255,255,255,0.88)';
+          ctx.font = `400 11.5px ${fontFam}`;
+          ctx.fillText(subTxt, cx, cy + 13);
+        }
       });
+      ctx.textAlign = 'left';
     } else {
       ctx.fillStyle = n.customBg || (isNeon ? '#131126' : '#ffffff');
       ctx.fill();
