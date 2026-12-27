@@ -11,6 +11,124 @@ export const ACCENT_HEX = {
   amber: '#f59e0b',
 };
 
+export const PAGE_WIREFRAMES = {
+  optin: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+    <path d="M2 12C2 6.5 6.5 2 12 2H168C173.5 2 178 6.5 178 12V20H2V12Z" fill="#E2E8F0"/>
+    <circle cx="14" cy="11" r="2.8" fill="#F87171"/><circle cx="24" cy="11" r="2.8" fill="#FBBF24"/><circle cx="34" cy="11" r="2.8" fill="#4ADE80"/>
+    <rect x="16" y="30" width="54" height="52" rx="7" fill="#EDE9FE" stroke="#A78BFA" stroke-width="1.6"/>
+    <rect x="28" y="42" width="30" height="22" rx="3" fill="#8B5CF6"/>
+    <path d="M43 42V64M28 52H58" stroke="#EDE9FE" stroke-width="2.2"/>
+    <path d="M43 42C43 37 36 36 36 40C36 42 40 42 43 42ZM43 42C43 37 50 36 50 40C50 42 46 42 43 42Z" stroke="#7C3AED" stroke-width="1.8" fill="#C4B5FD"/>
+    <rect x="82" y="30" width="72" height="7" rx="3.5" fill="#475569"/>
+    <rect x="82" y="43" width="80" height="11" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+    <rect x="82" y="58" width="80" height="11" rx="4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+    <rect x="82" y="73" width="80" height="11" rx="5.5" fill="#7C3AED"/>
+  </svg>`,
+
+  quiz: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+    <path d="M2 12C2 6.5 6.5 2 12 2H168C173.5 2 178 6.5 178 12V20H2V12Z" fill="#E2E8F0"/>
+    <rect x="16" y="27" width="148" height="6" rx="3" fill="#E2E8F0"/>
+    <rect x="16" y="27" width="94" height="6" rx="3" fill="#8B5CF6"/>
+    <rect x="16" y="39" width="110" height="7" rx="3.5" fill="#334155"/>
+    <rect x="16" y="52" width="68" height="15" rx="5" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.6"/>
+    <circle cx="26" cy="59.5" r="4" fill="#8B5CF6"/><path d="M24 59.5L25.5 61L28.5 58" stroke="#FFF" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="35" y="57.5" width="38" height="4" rx="2" fill="#6D28D9"/>
+    <rect x="94" y="52" width="68" height="15" rx="5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+    <circle cx="104" cy="59.5" r="4" stroke="#94A3B8" stroke-width="1.4"/>
+    <rect x="113" y="57.5" width="36" height="4" rx="2" fill="#94A3B8"/>
+    <rect x="16" y="72" width="68" height="15" rx="5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+    <circle cx="26" cy="79.5" r="4" stroke="#94A3B8" stroke-width="1.4"/>
+    <rect x="35" y="77.5" width="34" height="4" rx="2" fill="#94A3B8"/>
+    <rect x="94" y="72" width="68" height="15" rx="5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+    <circle cx="104" cy="79.5" r="4" stroke="#94A3B8" stroke-width="1.4"/>
+    <rect x="113" y="77.5" width="32" height="4" rx="2" fill="#94A3B8"/>
+  </svg>`,
+
+  sales: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+    <path d="M2 12C2 6.5 6.5 2 12 2H168C173.5 2 178 6.5 178 12V20H2V12Z" fill="#E2E8F0"/>
+    <circle cx="14" cy="11" r="2.8" fill="#F87171"/><circle cx="24" cy="11" r="2.8" fill="#FBBF24"/><circle cx="34" cy="11" r="2.8" fill="#4ADE80"/>
+    <rect x="36" y="27" width="108" height="8" rx="4" fill="#0F172A"/>
+    <rect x="52" y="38" width="76" height="4.5" rx="2.2" fill="#94A3B8"/>
+    <rect x="16" y="49" width="46" height="22" rx="5" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.4"/>
+    <rect x="67" y="49" width="46" height="22" rx="5" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.4"/>
+    <rect x="118" y="49" width="46" height="22" rx="5" fill="#E0F2FE" stroke="#38BDF8" stroke-width="1.4"/>
+    <rect x="50" y="76" width="80" height="12" rx="6" fill="#0284C7"/>
+  </svg>`,
+
+  vsl: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+    <path d="M2 12C2 6.5 6.5 2 12 2H168C173.5 2 178 6.5 178 12V20H2V12Z" fill="#E2E8F0"/>
+    <rect x="24" y="26" width="132" height="48" rx="7" fill="#0F172A"/>
+    <circle cx="90" cy="48" r="13" fill="#F43F5E"/>
+    <polygon points="86,42 98,48 86,54" fill="#FFFFFF"/>
+    <rect x="34" y="66" width="112" height="3.5" rx="1.75" fill="#334155"/>
+    <rect x="34" y="66" width="62" height="3.5" rx="1.75" fill="#FB7185"/>
+    <rect x="54" y="79" width="72" height="10" rx="5" fill="#F43F5E"/>
+  </svg>`,
+
+  booking: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+    <rect x="14" y="14" width="92" height="68" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <path d="M14 21C14 17 17 14 21 14H99C103 14 106 17 106 21V28H14V21Z" fill="#22C55E"/>
+    <circle cx="28" cy="40" r="4" fill="#CBD5E1"/><circle cx="46" cy="40" r="4" fill="#CBD5E1"/><circle cx="64" cy="40" r="4" fill="#CBD5E1"/><circle cx="82" cy="40" r="4" fill="#CBD5E1"/>
+    <circle cx="28" cy="54" r="4" fill="#CBD5E1"/><circle cx="46" cy="54" r="6" fill="#22C55E"/><circle cx="64" cy="54" r="4" fill="#CBD5E1"/><circle cx="82" cy="54" r="4" fill="#CBD5E1"/>
+    <circle cx="28" cy="68" r="4" fill="#CBD5E1"/><circle cx="46" cy="68" r="4" fill="#CBD5E1"/><circle cx="64" cy="68" r="4" fill="#CBD5E1"/>
+    <rect x="116" y="18" width="50" height="13" rx="6.5" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.4"/>
+    <rect x="116" y="37" width="50" height="13" rx="6.5" fill="#22C55E"/>
+    <rect x="116" y="56" width="50" height="13" rx="6.5" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.4"/>
+  </svg>`,
+
+  nurture: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+    <rect x="16" y="14" width="96" height="22" rx="11" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/>
+    <rect x="28" y="22" width="64" height="5" rx="2.5" fill="#B45309"/>
+    <rect x="68" y="42" width="96" height="20" rx="10" fill="#0284C7"/>
+    <rect x="82" y="50" width="62" height="5" rx="2.5" fill="#E0F2FE"/>
+    <rect x="16" y="68" width="110" height="18" rx="9" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5"/>
+    <rect x="28" y="75" width="76" height="4.5" rx="2.2" fill="#B45309"/>
+    <circle cx="156" cy="20" r="8" fill="#EF4444"/><circle cx="156" cy="20" r="3" fill="#FFFFFF"/>
+  </svg>`,
+
+  webinar: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#0F172A" stroke="#334155" stroke-width="2"/>
+    <rect x="12" y="12" width="104" height="60" rx="7" fill="#1E293B" stroke="#38BDF8" stroke-width="1.6"/>
+    <circle cx="64" cy="36" r="11" fill="#38BDF8"/>
+    <path d="M44 64C44 54 53 49 64 49C75 49 84 54 84 64" fill="#38BDF8"/>
+    <rect x="18" y="17" width="32" height="12" rx="6" fill="#EF4444"/>
+    <circle cx="25" cy="23" r="2.2" fill="#FFF"/><rect x="30" y="21.5" width="14" height="3" rx="1.5" fill="#FFF"/>
+    <rect x="124" y="12" width="44" height="27" rx="5" fill="#334155"/>
+    <circle cx="146" cy="23" r="5" fill="#94A3B8"/>
+    <rect x="124" y="45" width="44" height="27" rx="5" fill="#334155"/>
+    <circle cx="146" cy="56" r="5" fill="#94A3B8"/>
+    <circle cx="70" cy="83" r="5" fill="#475569"/><circle cx="90" cy="83" r="5" fill="#EF4444"/><circle cx="110" cy="83" r="5" fill="#475569"/>
+  </svg>`,
+
+  community: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+    <circle cx="48" cy="24" r="9" fill="#38BDF8"/><circle cx="74" cy="24" r="9" fill="#A855F7"/><circle cx="100" cy="24" r="9" fill="#22C55E"/><circle cx="126" cy="24" r="9" fill="#F59E0B"/>
+    <rect x="16" y="40" width="148" height="22" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+    <circle cx="28" cy="51" r="5" fill="#0284C7"/>
+    <rect x="39" y="46" width="76" height="4.5" rx="2" fill="#334155"/>
+    <rect x="39" y="53" width="52" height="3.5" rx="1.7" fill="#94A3B8"/>
+    <rect x="16" y="67" width="148" height="20" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+    <circle cx="28" cy="77" r="5" fill="#8B5CF6"/>
+    <rect x="39" y="73" width="88" height="4.5" rx="2" fill="#334155"/>
+    <rect x="39" y="80" width="44" height="3.5" rx="1.7" fill="#94A3B8"/>
+  </svg>`,
+
+  thankyou: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+    <circle cx="90" cy="40" r="20" fill="#DCFCE7" stroke="#22C55E" stroke-width="2.5"/>
+    <path d="M80 40L87 47L101 33" stroke="#16A34A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="48" cy="24" r="3" fill="#F59E0B"/><circle cx="134" cy="26" r="3.5" fill="#38BDF8"/><circle cx="142" cy="46" r="2.5" fill="#F43F5E"/><circle cx="40" cy="46" r="2.5" fill="#A855F7"/>
+    <rect x="52" y="68" width="76" height="6" rx="3" fill="#334155"/>
+    <rect x="66" y="78" width="48" height="9" rx="4.5" fill="#22C55E"/>
+  </svg>`,
+};
+
 export const SOCIAL_ICONS = {
   facebook: `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>`,
   fb_page: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4"/><path d="M4 4h11l-2 4 2 4H4"/></svg>`,
@@ -687,14 +805,15 @@ export const PALETTE_ITEMS = {
       label: 'Opt-in / Lead Magnet',
       desc: 'Trang nhận quà thu Lead',
       icon: '01',
-      bg: 'rgba(168,85,247,0.2)',
-      fg: '#c084fc',
+      bg: 'rgba(168,85,247,0.14)',
+      fg: '#7c3aed',
       node: {
         kind: 'funnel',
+        pageVisual: 'optin',
         simRole: 'page',
         color: 'violet',
         w: 245,
-        h: 116,
+        h: 200,
         badge: 'PAGE • OPT-IN',
         title: 'Trang Quà tặng',
         body: '',
@@ -704,14 +823,15 @@ export const PALETTE_ITEMS = {
       label: 'Quiz / Trắc nghiệm',
       desc: 'Phễu hỏi đáp phân loại nhu cầu khách',
       icon: 'QZ',
-      bg: 'rgba(168,85,247,0.2)',
-      fg: '#c084fc',
+      bg: 'rgba(168,85,247,0.14)',
+      fg: '#7c3aed',
       node: {
         kind: 'funnel',
+        pageVisual: 'quiz',
         simRole: 'page',
         color: 'violet',
-        w: 255,
-        h: 116,
+        w: 245,
+        h: 200,
         badge: 'QUIZ FUNNEL',
         title: 'Quiz Phân loại',
         body: '',
@@ -812,14 +932,15 @@ export const PALETTE_ITEMS = {
       label: 'Landing / Sales Page',
       desc: 'Trang đích / Bán hàng',
       icon: '02',
-      bg: 'rgba(56,189,248,0.2)',
-      fg: '#38bdf8',
+      bg: 'rgba(56,189,248,0.14)',
+      fg: '#0284c7',
       node: {
         kind: 'funnel',
+        pageVisual: 'sales',
         simRole: 'page',
         color: 'cyan',
         w: 245,
-        h: 116,
+        h: 200,
         badge: 'PAGE • SALES',
         title: 'Landing / Sales Page',
         body: '',
@@ -829,14 +950,15 @@ export const PALETTE_ITEMS = {
       label: 'VSL Page (Video bán hàng)',
       desc: 'Trang video thuyết phục tự động',
       icon: 'VS',
-      bg: 'rgba(244,63,94,0.2)',
-      fg: '#fb7185',
+      bg: 'rgba(244,63,94,0.14)',
+      fg: '#e11d48',
       node: {
         kind: 'funnel',
+        pageVisual: 'vsl',
         simRole: 'page',
         color: 'pink',
         w: 245,
-        h: 116,
+        h: 200,
         badge: 'VSL PAGE',
         title: 'Trang VSL Video',
         body: '',
@@ -846,14 +968,15 @@ export const PALETTE_ITEMS = {
       label: 'Đặt lịch Tư vấn 1:1',
       desc: 'Trang chọn lịch gọi / Zoom 1:1',
       icon: 'BK',
-      bg: 'rgba(34,197,94,0.2)',
-      fg: '#4ade80',
+      bg: 'rgba(34,197,94,0.14)',
+      fg: '#16a34a',
       node: {
         kind: 'funnel',
+        pageVisual: 'booking',
         simRole: 'page',
         color: 'green',
         w: 245,
-        h: 116,
+        h: 200,
         badge: 'BOOKING 1:1',
         title: 'Trang Đặt lịch',
         body: '',
@@ -863,14 +986,15 @@ export const PALETTE_ITEMS = {
       label: 'Nhóm Zalo / Chăm sóc',
       desc: 'Điểm nuôi dưỡng',
       icon: 'ZL',
-      bg: 'rgba(245,158,11,0.2)',
-      fg: '#fbbf24',
+      bg: 'rgba(245,158,11,0.14)',
+      fg: '#d97706',
       node: {
         kind: 'funnel',
+        pageVisual: 'nurture',
         simRole: 'page',
         color: 'amber',
         w: 245,
-        h: 116,
+        h: 200,
         badge: 'NURTURE',
         title: 'Chăm sóc Zalo / Email',
         body: '',
@@ -880,14 +1004,15 @@ export const PALETTE_ITEMS = {
       label: 'Webinar Zoom / Workshop',
       desc: 'Phòng Zoom chốt đơn',
       icon: 'ZM',
-      bg: 'rgba(244,63,94,0.2)',
-      fg: '#fb7185',
+      bg: 'rgba(244,63,94,0.14)',
+      fg: '#e11d48',
       node: {
         kind: 'funnel',
+        pageVisual: 'webinar',
         simRole: 'page',
         color: 'pink',
         w: 245,
-        h: 116,
+        h: 200,
         badge: 'EVENT • ZOOM',
         title: 'Phòng Zoom Webinar',
         body: '',
@@ -897,14 +1022,15 @@ export const PALETTE_ITEMS = {
       label: 'Cộng đồng (Group / Skool)',
       desc: 'Giữ chân & tạo hiệu ứng đám đông',
       icon: 'CM',
-      bg: 'rgba(56,189,248,0.2)',
-      fg: '#38bdf8',
+      bg: 'rgba(56,189,248,0.14)',
+      fg: '#0284c7',
       node: {
         kind: 'funnel',
+        pageVisual: 'community',
         simRole: 'page',
         color: 'cyan',
-        w: 255,
-        h: 116,
+        w: 245,
+        h: 200,
         badge: 'COMMUNITY',
         title: 'Cộng đồng học viên',
         body: '',
@@ -914,14 +1040,15 @@ export const PALETTE_ITEMS = {
       label: 'Trang Cảm ơn (Thank You)',
       desc: 'Điều hướng sang bước tiếp theo',
       icon: 'TY',
-      bg: 'rgba(34,197,94,0.2)',
-      fg: '#4ade80',
+      bg: 'rgba(34,197,94,0.14)',
+      fg: '#16a34a',
       node: {
         kind: 'funnel',
+        pageVisual: 'thankyou',
         simRole: 'page',
         color: 'green',
         w: 245,
-        h: 116,
+        h: 200,
         badge: 'THANK YOU',
         title: 'Trang Cảm ơn',
         body: '',
