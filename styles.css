@@ -948,7 +948,10 @@ body.dragging .node-video iframe {
 
 .node-table:hover .table-controls,
 .node-table.selected .table-controls,
-.node-table.is-editing .table-controls {
+.node-table.is-editing .table-controls,
+.node-pyramid:hover .table-controls,
+.node-pyramid.selected .table-controls,
+.node-pyramid.is-editing .table-controls {
   opacity: 1;
 }
 
@@ -1547,6 +1550,7 @@ body:not(.sim-on) .arrow-cr-pill {
 .pyramid-tiers-wrap {
   width: 100%;
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1555,13 +1559,13 @@ body:not(.sim-on) .arrow-cr-pill {
 .pyramid-tier {
   width: 100%;
   flex: 1;
-  min-height: 54px;
+  min-height: 36px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 8px 18%;
+  padding: 6px 18%;
   color: #ffffff;
   text-align: center;
 }
