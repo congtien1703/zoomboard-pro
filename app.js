@@ -103,8 +103,62 @@ const clone = (obj) => JSON.parse(JSON.stringify(obj));
 // SECURITY HELPERS (XSS & PROTOTYPE-POLLUTION GUARDS)
 // =========================================================
 const VALID_HEX = /^#[0-9a-fA-F]{3,8}$/;
-const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image']);
+const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video']);
 const ALLOWED_HTML_TAGS = new Set(['B', 'I', 'U', 'S', 'STRONG', 'EM', 'BR', 'DIV', 'P', 'UL', 'OL', 'LI', 'SPAN', 'FONT']);
+
+let extraFontsLoaded = false;
+function ensureExtraFontsLoaded() {
+  if (extraFontsLoaded) return;
+  extraFontsLoaded = true;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,500;0,700;1,500&family=Patrick+Hand&display=swap';
+  document.head.appendChild(link);
+}
+
+function parseVideoEmbedUrl(raw) {
+  if (typeof raw !== 'string') return '';
+  const url = raw.trim();
+  if (!url) return '';
+
+  // YouTube: watch?v=, youtu.be/, shorts/, embed/, live/
+  const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?.*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (ytMatch) {
+    return `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`;
+  }
+
+  // Google Drive: /file/d/<ID>/view, open?id=<ID>, uc?id=<ID>
+  const gdMatch = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([A-Za-z0-9_-]{10,})/);
+  if (gdMatch) {
+    return `https://drive.google.com/file/d/${gdMatch[1]}/preview`;
+  }
+
+  return '';
+}
+
+function compressImageFile(file, onDone) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1280;
+      let w = img.naturalWidth;
+      let h = img.naturalHeight;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      onDone(c.toDataURL('image/jpeg', 0.86), w, h);
+    };
+    img.src = String(reader.result);
+  };
+  reader.readAsDataURL(file);
+}
 
 function sanitizeColor(val, fallback = '#38bdf8') {
   if (val === 'transparent') return 'transparent';
@@ -166,6 +220,8 @@ function validateProjectPayload(parsed) {
           customBorder: n.customBorder ? sanitizeColor(n.customBorder, '') : '',
           bodyHtml: n.bodyHtml ? sanitizeRichHtml(n.bodyHtml) : '',
           imageSrc: typeof n.imageSrc === 'string' && n.imageSrc.startsWith('data:image/') ? n.imageSrc : '',
+          videoUrl: typeof n.videoUrl === 'string' ? n.videoUrl : '',
+          embedUrl: typeof n.embedUrl === 'string' ? parseVideoEmbedUrl(n.embedUrl) : (typeof n.videoUrl === 'string' ? parseVideoEmbedUrl(n.videoUrl) : ''),
         }))
     : [];
   const arrows = Array.isArray(parsed.arrows)
@@ -342,6 +398,7 @@ function fitBoardToView() {
 // FUNNELYTICS LIVE SIMULATION UPDATE (ZERO DOM REBUILD)
 // =========================================================
 function recomputeMetrics() {
+  if (!state.simEnabled) return;
   const { perNode, summary } = runFunnelSimulation(state.nodes, state.arrows);
   const cur = state.currency;
 
@@ -610,10 +667,155 @@ function createNodeElement(node) {
     }
   } else if (node.kind === 'image') {
     el.style.height = `${node.h}px`;
-    const img = document.createElement('img');
-    img.src = node.imageSrc || '';
-    img.alt = 'Ảnh bảng dạy';
-    el.appendChild(img);
+    const head = document.createElement('div');
+    head.className = 'media-head';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'node-title';
+    titleEl.contentEditable = 'true';
+    titleEl.spellcheck = false;
+    titleEl.dataset.field = 'title';
+    titleEl.textContent = node.title || '';
+    head.appendChild(titleEl);
+
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+    fileInput.className = 'hidden';
+    fileInput.addEventListener('change', (ev) => {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      compressImageFile(f, (dataUrl) => {
+        node.imageSrc = dataUrl;
+        renderAll();
+        pushHistory();
+      });
+      ev.target.value = '';
+    });
+    el.appendChild(fileInput);
+
+    if (node.imageSrc) {
+      const btnChange = document.createElement('button');
+      btnChange.className = 'media-action-btn';
+      btnChange.textContent = 'Đổi ảnh';
+      btnChange.addEventListener('pointerdown', (e) => e.stopPropagation());
+      btnChange.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+      head.appendChild(btnChange);
+    }
+    el.appendChild(head);
+
+    const stageBox = document.createElement('div');
+    stageBox.className = 'media-stage';
+    if (node.imageSrc) {
+      const img = document.createElement('img');
+      img.src = node.imageSrc;
+      img.alt = node.title || 'Hình ảnh';
+      stageBox.appendChild(img);
+    } else {
+      const dz = document.createElement('div');
+      dz.className = 'media-dropzone';
+      const txt = document.createElement('span');
+      txt.textContent = 'Kéo thả ảnh vào đây, dán Ctrl+V hoặc chọn tệp';
+      const pickBtn = document.createElement('button');
+      pickBtn.className = 'pill-btn accent-btn';
+      pickBtn.textContent = 'Chọn ảnh từ máy';
+      pickBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      pickBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+      dz.append(txt, pickBtn);
+
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); dz.classList.add('drag-over'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.remove('drag-over');
+        const f = e.dataTransfer?.files?.[0];
+        if (f && f.type.startsWith('image/')) {
+          compressImageFile(f, (dataUrl) => {
+            node.imageSrc = dataUrl;
+            renderAll();
+            pushHistory();
+          });
+        }
+      });
+      stageBox.appendChild(dz);
+    }
+    el.appendChild(stageBox);
+  } else if (node.kind === 'video') {
+    el.style.height = `${node.h}px`;
+    const head = document.createElement('div');
+    head.className = 'media-head';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'node-title';
+    titleEl.contentEditable = 'true';
+    titleEl.spellcheck = false;
+    titleEl.dataset.field = 'title';
+    titleEl.textContent = node.title || '';
+    head.appendChild(titleEl);
+
+    if (node.embedUrl) {
+      const btnChange = document.createElement('button');
+      btnChange.className = 'media-action-btn';
+      btnChange.textContent = 'Đổi link';
+      btnChange.addEventListener('pointerdown', (e) => e.stopPropagation());
+      btnChange.addEventListener('click', (e) => {
+        e.stopPropagation();
+        node.embedUrl = '';
+        renderAll();
+        pushHistory();
+      });
+      head.appendChild(btnChange);
+    }
+    el.appendChild(head);
+
+    const stageBox = document.createElement('div');
+    stageBox.className = 'media-stage';
+    if (node.embedUrl) {
+      const iframe = document.createElement('iframe');
+      iframe.src = node.embedUrl;
+      iframe.loading = 'lazy';
+      iframe.allowFullscreen = true;
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      stageBox.appendChild(iframe);
+    } else {
+      const dz = document.createElement('div');
+      dz.className = 'media-dropzone';
+      const hint = document.createElement('span');
+      hint.textContent = 'Dán link YouTube hoặc link chia sẻ Google Drive';
+      const form = document.createElement('div');
+      form.className = 'video-url-form';
+      const inp = document.createElement('input');
+      inp.type = 'url';
+      inp.className = 'video-url-input';
+      inp.placeholder = 'https://youtu.be/... hoặc drive.google.com/file/d/...';
+      inp.value = node.videoUrl || '';
+      inp.addEventListener('pointerdown', (e) => e.stopPropagation());
+      const goBtn = document.createElement('button');
+      goBtn.className = 'pill-btn accent-btn';
+      goBtn.textContent = 'Phát';
+      goBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+      const applyVideo = () => {
+        const embed = parseVideoEmbedUrl(inp.value);
+        if (!embed) {
+          showToast('Link chưa đúng định dạng YouTube hoặc Google Drive');
+          return;
+        }
+        node.videoUrl = inp.value.trim();
+        node.embedUrl = embed;
+        renderAll();
+        pushHistory();
+      };
+      goBtn.addEventListener('click', (e) => { e.stopPropagation(); applyVideo(); });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); applyVideo(); }
+      });
+
+      form.append(inp, goBtn);
+      dz.append(hint, form);
+      stageBox.appendChild(dz);
+    }
+    el.appendChild(stageBox);
   } else if (node.kind === 'shape') {
     const fillHex = sanitizeColor(node.customBg, '#ffffff');
     const borderHex = sanitizeColor(node.customBorder, ACCENT_HEX[node.color || 'cyan'] || ACCENT_HEX.cyan);
@@ -769,7 +971,12 @@ function createNodeElement(node) {
   }
 
   // Apply custom font, size, background & border if saved on node
-  if (node.fontFamily) el.style.fontFamily = node.fontFamily;
+  if (node.fontFamily) {
+    if (!node.fontFamily.includes('Be Vietnam Pro') && !node.fontFamily.includes('JetBrains Mono')) {
+      ensureExtraFontsLoaded();
+    }
+    el.style.fontFamily = node.fontFamily;
+  }
   const bodyNode = el.querySelector('[data-field="body"]');
   if (bodyNode && node.fontSize) bodyNode.style.fontSize = `${node.fontSize}px`;
   applyNodeVisualStyles(node, el);
@@ -1304,7 +1511,7 @@ function startNodeResize(node, el, startEvent) {
         rafId = null;
         el.style.width = `${node.w}px`;
         el.style.minHeight = `${node.h}px`;
-        if (node.kind === 'shape' || node.kind === 'image') el.style.height = `${node.h}px`;
+        if (node.kind === 'shape' || node.kind === 'image' || node.kind === 'video') el.style.height = `${node.h}px`;
         nodeSizeCache.set(node.id, { w: node.w, h: node.h });
         updateArrowsForNode(node.id);
       });
@@ -1426,14 +1633,13 @@ function renderArrows() {
   arrowDomMap.clear();
   nodeArrowsIdx.clear();
 
-  const nodeMap = new Map(state.nodes.map((n) => [n.id, n]));
   const laneOffsets = computeArrowLaneOffsets();
   const svgFrag = document.createDocumentFragment();
   const lblFrag = document.createDocumentFragment();
 
   for (const arrow of state.arrows) {
-    const fromNode = nodeMap.get(arrow.from);
-    const toNode = nodeMap.get(arrow.to);
+    const fromNode = nodeDataMap.get(arrow.from);
+    const toNode = nodeDataMap.get(arrow.to);
     if (!fromNode || !toNode) continue;
 
     // Index connected arrows by nodeId for O(degree) drag updates
@@ -1744,9 +1950,17 @@ function findStrokeAtPoint(worldPt) {
   return null;
 }
 
+let drawCanvasHasPixels = false;
 function renderAllStrokes() {
+  if (!state.strokes.length) {
+    if (drawCanvasHasPixels) {
+      drawCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      drawCanvasHasPixels = false;
+    }
+    return;
+  }
   drawCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-  if (!state.strokes.length) return;
+  drawCanvasHasPixels = true;
 
   drawCtx.save();
   drawCtx.translate(state.pan.x, state.pan.y);
@@ -2204,6 +2418,35 @@ function renderPalette() {
 viewport.addEventListener('dragover', (e) => e.preventDefault());
 viewport.addEventListener('drop', (e) => {
   e.preventDefault();
+  // 1. Dropped external image file from computer
+  const droppedFile = e.dataTransfer?.files?.[0];
+  if (droppedFile && droppedFile.type.startsWith('image/')) {
+    const pt = screenToWorld(e.clientX, e.clientY);
+    compressImageFile(droppedFile, (dataUrl, w, h) => {
+      const displayW = Math.min(440, Math.max(240, w));
+      const displayH = Math.max(180, Math.round((displayW / w) * h) + 42);
+      const node = {
+        id: uid('img'),
+        kind: 'image',
+        simRole: 'note',
+        color: 'cyan',
+        title: droppedFile.name.replace(/\.[^.]+$/, ''),
+        x: Math.round(pt.x - displayW / 2),
+        y: Math.round(pt.y - displayH / 2),
+        w: displayW,
+        h: displayH,
+        imageSrc: dataUrl,
+      };
+      state.nodes.push(node);
+      selectItem('node', node.id, false);
+      renderAll();
+      pushHistory();
+      showToast('Đã thêm khung hình ảnh');
+    });
+    return;
+  }
+
+  // 2. Dropped palette component
   const raw = e.dataTransfer.getData('application/json');
   if (!raw) return;
   try {
@@ -2367,47 +2610,37 @@ function handleImagePaste(e) {
       e.preventDefault();
       const file = item.getAsFile();
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDim = 1280;
-          let w = img.naturalWidth;
-          let h = img.naturalHeight;
-          if (w > maxDim || h > maxDim) {
-            const ratio = Math.min(maxDim / w, maxDim / h);
-            w = Math.round(w * ratio);
-            h = Math.round(h * ratio);
-          }
-          const c = document.createElement('canvas');
-          c.width = w;
-          c.height = h;
-          c.getContext('2d').drawImage(img, 0, 0, w, h);
-          const dataUrl = c.toDataURL('image/jpeg', 0.86);
-
-          const displayW = Math.min(440, w);
-          const displayH = Math.max(120, Math.round((displayW / w) * h));
-          const center = screenToWorld(window.innerWidth / 2, window.innerHeight / 2);
-          const node = {
-            id: uid('img'),
-            kind: 'image',
-            simRole: 'note',
-            color: 'cyan',
-            x: Math.round(center.x - displayW / 2),
-            y: Math.round(center.y - displayH / 2),
-            w: displayW,
-            h: displayH,
-            imageSrc: dataUrl,
-          };
-          state.nodes.push(node);
-          selectItem('node', node.id, false);
+      compressImageFile(file, (dataUrl, w, h) => {
+        // If user currently selected an empty Image Frame, fill it directly
+        const selNode = selected?.type === 'node' ? nodeDataMap.get(selected.id) : null;
+        if (selNode && selNode.kind === 'image' && !selNode.imageSrc) {
+          selNode.imageSrc = dataUrl;
           renderAll();
           pushHistory();
-          showToast('Đã dán ảnh lên bảng');
+          showToast('Đã dán ảnh vào khung');
+          return;
+        }
+        const displayW = Math.min(440, Math.max(240, w));
+        const displayH = Math.max(180, Math.round((displayW / w) * h) + 42);
+        const center = screenToWorld(window.innerWidth / 2, window.innerHeight / 2);
+        const node = {
+          id: uid('img'),
+          kind: 'image',
+          simRole: 'note',
+          color: 'cyan',
+          title: '',
+          x: Math.round(center.x - displayW / 2),
+          y: Math.round(center.y - displayH / 2),
+          w: displayW,
+          h: displayH,
+          imageSrc: dataUrl,
         };
-        img.src = String(reader.result);
-      };
-      reader.readAsDataURL(file);
+        state.nodes.push(node);
+        selectItem('node', node.id, false);
+        renderAll();
+        pushHistory();
+        showToast('Đã dán khung hình ảnh');
+      });
       return;
     }
   }
@@ -2680,18 +2913,42 @@ function exportBoardToPng() {
       ctx.font = `500 ${n.fontSize || 15}px ${fontFam}`;
       drawWrappedText(ctx, n.body || '', n.x + 16, ty + 8, nw - 32, (n.fontSize || 15) + 6);
     } else if (n.kind === 'image') {
+      ctx.fillStyle = n.customBg || (isNeon ? '#131126' : '#ffffff');
+      ctx.fill();
+      ctx.strokeStyle = n.customBorder || hex;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const titleOffset = n.title ? 32 : 8;
+      if (n.title) {
+        ctx.fillStyle = isNeon ? '#f8fafc' : '#0f172a';
+        ctx.font = `700 14px ${fontFam}`;
+        ctx.fillText(n.title, n.x + 12, n.y + 22);
+      }
       const domImg = nodeElMap.get(n.id)?.querySelector('img');
       if (domImg && domImg.complete) {
         ctx.save();
-        drawRoundRect(ctx, n.x, n.y, nw, nh, 12);
+        drawRoundRect(ctx, n.x + 8, n.y + titleOffset, nw - 16, nh - titleOffset - 8, 8);
         ctx.clip();
-        ctx.drawImage(domImg, n.x, n.y, nw, nh);
+        ctx.drawImage(domImg, n.x + 8, n.y + titleOffset, nw - 16, nh - titleOffset - 8);
         ctx.restore();
       }
+    } else if (n.kind === 'video') {
+      ctx.fillStyle = n.customBg || (isNeon ? '#131126' : '#ffffff');
+      ctx.fill();
       ctx.strokeStyle = n.customBorder || hex;
       ctx.lineWidth = 2;
-      drawRoundRect(ctx, n.x, n.y, nw, nh, 12);
       ctx.stroke();
+      ctx.fillStyle = isNeon ? '#f8fafc' : '#0f172a';
+      ctx.font = `700 14px ${fontFam}`;
+      ctx.fillText(n.title || 'Video', n.x + 12, n.y + 24);
+      drawRoundRect(ctx, n.x + 10, n.y + 34, nw - 20, nh - 44, 8);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 15px "Be Vietnam Pro", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('▶ Video nhúng (YouTube / Drive)', n.x + nw / 2, n.y + nh / 2 + 12);
+      ctx.textAlign = 'left';
     } else if (n.kind === 'text') {
       const fs = n.fontSize || 24;
       if (n.highlightText) {
@@ -3301,7 +3558,9 @@ function bindEvents() {
   $('tfSizeInc').addEventListener('click', () => applyFontSize((Number($('tfSize').value) || 15) + 2));
   $('tfSize').addEventListener('change', (e) => applyFontSize(e.target.value));
 
+  $('tfFont').addEventListener('pointerdown', ensureExtraFontsLoaded);
   $('tfFont').addEventListener('change', (e) => {
+    ensureExtraFontsLoaded();
     const id = activeEditNodeId || (selected?.type === 'node' ? selected.id : null);
     const n = state.nodes.find((x) => x.id === id);
     if (!n) return;
