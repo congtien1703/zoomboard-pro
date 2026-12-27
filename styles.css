@@ -546,7 +546,8 @@ body.presenting #toolbar {
 #viewport.tool-text,
 #viewport.tool-arrow,
 #viewport.tool-pen,
-#viewport.tool-highlighter { cursor: crosshair; }
+#viewport.tool-highlighter,
+#viewport.tool-eraser { cursor: crosshair; }
 #viewport.tool-laser { cursor: none; }
 
 /* True infinite canvas origin (0,0) with overflow: visible & no will-change blur */
@@ -599,7 +600,8 @@ body.presenting #toolbar {
 #laserCanvas { z-index: 30; }
 
 #viewport.tool-pen #drawCanvas,
-#viewport.tool-highlighter #drawCanvas {
+#viewport.tool-highlighter #drawCanvas,
+#viewport.tool-eraser #drawCanvas {
   pointer-events: auto;
 }
 
@@ -1628,7 +1630,26 @@ body.dragging .arrow-flow {
 }
 
 .ctx-btn:hover { background: var(--btn-hover); }
+.ctx-btn.active { background: #38bdf8; color: #082f49; }
 .ctx-btn.danger { color: #fb7185; }
+
+.install-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.install-box {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--btn-bg);
+  border: 1px solid var(--panel-border);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.install-box strong { display: block; margin-bottom: 6px; font-size: 13.5px; }
+.install-box ol { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 
 /* =========================================================
    MODALS & TOAST
