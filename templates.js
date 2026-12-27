@@ -507,6 +507,50 @@ export const PALETTE_ITEMS = {
       },
     },
     {
+      label: 'Cây phân nhánh (Sơ đồ tổ chức)',
+      desc: '1 hoặc nhiều nhánh đầu rẽ xuống đa tầng như sơ đồ công ty',
+      icon: '🏛️',
+      bg: '#f3e8ff',
+      fg: '#7c3aed',
+      node: {
+        kind: 'orgchart',
+        simRole: 'note',
+        color: 'violet',
+        w: 680,
+        h: 320,
+        orgRoots: [
+          {
+            id: 'org_root_1',
+            title: 'GIÁM ĐỐC / CEO',
+            role: 'Định hướng & Điều hành',
+            children: [
+              {
+                id: 'org_b1',
+                title: 'Marketing',
+                role: 'Thu hút & Phễu',
+                children: [
+                  { id: 'org_b1a', title: 'Content', role: '', children: [] },
+                  { id: 'org_b1b', title: 'Ads / Media', role: '', children: [] },
+                ],
+              },
+              {
+                id: 'org_b2',
+                title: 'Kinh doanh',
+                role: 'Tư vấn & Chốt đơn',
+                children: [],
+              },
+              {
+                id: 'org_b3',
+                title: 'Vận hành',
+                role: 'Chăm sóc khách hàng',
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
       label: 'Sticky: Kiến thức',
       desc: 'Thẻ trống ghi nhớ kiến thức',
       icon: '📘',
