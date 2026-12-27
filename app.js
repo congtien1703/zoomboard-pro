@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227f';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227f';
+import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227g';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227g';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -104,7 +104,7 @@ const clone = (obj) => JSON.parse(JSON.stringify(obj));
 // =========================================================
 const VALID_HEX = /^#[0-9a-fA-F]{3,8}$/;
 const VALID_IMAGE_DATA_URL = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i;
-const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video', 'table', 'waterfall', 'emoji']);
+const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video', 'table', 'waterfall', 'emoji', 'compare']);
 const ALLOWED_HTML_TAGS = new Set(['B', 'I', 'U', 'S', 'STRONG', 'EM', 'BR', 'DIV', 'P', 'UL', 'OL', 'LI', 'SPAN', 'FONT']);
 const ALLOWED_FONT_FAMILIES = new Set([
   "'Be Vietnam Pro', sans-serif",
@@ -296,6 +296,11 @@ function validateProjectPayload(parsed) {
             };
           } else if (clean.kind === 'emoji') {
             clean.emoji = typeof n.emoji === 'string' && n.emoji.trim() ? n.emoji.trim().slice(0, 8) : '🔥';
+          } else if (clean.kind === 'compare') {
+            clean.leftTitle = typeof n.leftTitle === 'string' ? n.leftTitle : '❌ Cách cũ / Sai lầm';
+            clean.rightTitle = typeof n.rightTitle === 'string' ? n.rightTitle : '✅ Cách mới / Đúng';
+            clean.leftBody = typeof n.leftBody === 'string' ? n.leftBody : '';
+            clean.rightBody = typeof n.rightBody === 'string' ? n.rightBody : '';
           }
           return clean;
         })
@@ -1700,6 +1705,25 @@ function createNodeElement(node) {
       openEmojiPicker(node, el);
     });
     el.appendChild(changeBtn);
+  } else if (node.kind === 'compare') {
+    el.innerHTML = `
+      <div class="compare-head" contenteditable="false" spellcheck="false" data-field="title"></div>
+      <div class="compare-grid">
+        <div class="compare-col compare-col-left">
+          <div class="compare-col-title" contenteditable="false" spellcheck="false" data-field="leftTitle"></div>
+          <div class="compare-col-body" contenteditable="false" spellcheck="false" data-field="leftBody"></div>
+        </div>
+        <div class="compare-col compare-col-right">
+          <div class="compare-col-title" contenteditable="false" spellcheck="false" data-field="rightTitle"></div>
+          <div class="compare-col-body" contenteditable="false" spellcheck="false" data-field="rightBody"></div>
+        </div>
+      </div>
+    `;
+    el.querySelector('[data-field="title"]').textContent = node.title ?? 'SO SÁNH TƯ DUY';
+    el.querySelector('[data-field="leftTitle"]').textContent = node.leftTitle ?? '❌ Cách cũ / Sai lầm';
+    el.querySelector('[data-field="rightTitle"]').textContent = node.rightTitle ?? '✅ Cách mới / Đúng';
+    el.querySelector('[data-field="leftBody"]').textContent = node.leftBody || '';
+    el.querySelector('[data-field="rightBody"]').textContent = node.rightBody || '';
   }
 
   // Apply custom font, size, background & border if saved on node
@@ -1747,9 +1771,10 @@ function createNodeElement(node) {
       }
     });
     fieldEl.addEventListener('keydown', (e) => {
-      if (field === 'title' && e.key === 'Enter' && !e.shiftKey) {
+      if ((field === 'title' || field === 'leftTitle' || field === 'rightTitle') && e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
-        const bodyTarget = el.querySelector('[data-field="body"]');
+        const nextField = field === 'leftTitle' ? 'leftBody' : field === 'rightTitle' ? 'rightBody' : 'body';
+        const bodyTarget = el.querySelector(`[data-field="${nextField}"]`);
         if (bodyTarget) {
           fieldEl.contentEditable = 'false';
           enterFieldEdit(node, el, bodyTarget);
@@ -3616,11 +3641,12 @@ function renderSavedLessons() {
 }
 
 // =========================================================
-// HIGH-DPI 2X PNG EXPORTER (INCLUDES KPI SUMMARY)
+// HIGH-DPI 2X PNG EXPORTER & ZALO CLIPBOARD COPY
 // =========================================================
-function exportBoardToPng() {
+function renderBoardToCanvas() {
   if (!state.nodes.length && !state.strokes.length) {
-    return showToast('Bảng đang trống');
+    showToast('Bảng đang trống');
+    return null;
   }
 
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -4061,6 +4087,47 @@ function exportBoardToPng() {
       ctx.fillText(n.emoji || '🔥', n.x + nw / 2, n.y + nh / 2 + 2);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
+    } else if (n.kind === 'compare') {
+      ctx.fillStyle = n.customBg || '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = n.customBorder || hex;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `800 15px ${fontFam}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(n.title || 'SO SÁNH TƯ DUY', n.x + nw / 2, n.y + 26);
+      ctx.textAlign = 'left';
+
+      const pad = 12;
+      const gap = 10;
+      const colW = (nw - pad * 2 - gap) / 2;
+      const colY = n.y + 38;
+      const colH = Math.max(80, nh - 50);
+
+      const drawCompareCol = (cx, bg, bd, titleColor, tText, bText) => {
+        drawRoundRect(ctx, cx, colY, colW, colH, 10);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = bd;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(cx + 8, colY + 6, colW - 16, colH - 12);
+        ctx.clip();
+        ctx.fillStyle = titleColor;
+        ctx.font = `800 13.5px ${fontFam}`;
+        const nextY = drawWrappedText(ctx, tText || '', cx + 10, colY + 24, colW - 20, 18);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = `400 13.5px ${fontFam}`;
+        drawWrappedText(ctx, bText || '', cx + 10, nextY + 6, colW - 20, 19);
+        ctx.restore();
+      };
+
+      drawCompareCol(n.x + pad, '#fff1f2', '#fda4af', '#be123c', n.leftTitle, n.leftBody);
+      drawCompareCol(n.x + pad + colW + gap, '#f0fdf4', '#86efac', '#15803d', n.rightTitle, n.rightBody);
     } else {
       ctx.fillStyle = n.customBg || (isNeon ? '#131126' : '#ffffff');
       ctx.fill();
@@ -4110,12 +4177,37 @@ function exportBoardToPng() {
 
   for (const s of state.strokes) drawStrokePath(ctx, s);
   ctx.restore();
+  return out;
+}
 
+function exportBoardToPng() {
+  const out = renderBoardToCanvas();
+  if (!out) return;
   const a = document.createElement('a');
   a.download = `marketing-board-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.png`;
   a.href = out.toDataURL('image/png');
   a.click();
   showToast('Đã xuất ảnh PNG 2x kèm chỉ số');
+}
+
+function copyBoardPngToClipboard() {
+  const out = renderBoardToCanvas();
+  if (!out) return;
+  if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+    exportBoardToPng();
+    showToast('Trình duyệt không hỗ trợ copy ảnh — đã tải file PNG');
+    return;
+  }
+  out.toBlob(async (blob) => {
+    if (!blob) return showToast('Không thể tạo ảnh bảng');
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      showToast('Đã copy ảnh 2x — bấm Ctrl+V / Cmd+V dán thẳng vào Zalo!');
+    } catch {
+      exportBoardToPng();
+      showToast('Không thể ghi Clipboard — đã tải file PNG thay thế');
+    }
+  }, 'image/png');
 }
 
 function drawRoundRect(ctx, x, y, w, h, r) {
@@ -4303,6 +4395,7 @@ function bindEvents() {
   $('btnImportDirect').addEventListener('click', () => $('fileImportJson').click());
   $('btnExportDirect').addEventListener('click', exportProjectJson);
   $('btnTheme').addEventListener('click', () => setTheme(state.theme === 'neon' ? 'white' : 'neon'));
+  $('btnCopyPng').addEventListener('click', copyBoardPngToClipboard);
   $('btnExportPng').addEventListener('click', exportBoardToPng);
   $('btnSaveMenu').addEventListener('click', () => {
     $('lessonNameInput').value = state.title;
