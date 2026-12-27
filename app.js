@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227k';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227k';
+import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227l';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227l';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -104,7 +104,7 @@ const clone = (obj) => JSON.parse(JSON.stringify(obj));
 // =========================================================
 const VALID_HEX = /^#[0-9a-fA-F]{3,8}$/;
 const VALID_IMAGE_DATA_URL = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i;
-const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video', 'table', 'waterfall', 'emoji', 'compare']);
+const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video', 'table', 'waterfall', 'emoji', 'compare', 'mindmap']);
 const ALLOWED_HTML_TAGS = new Set(['B', 'I', 'U', 'S', 'STRONG', 'EM', 'BR', 'DIV', 'P', 'UL', 'OL', 'LI', 'SPAN', 'FONT']);
 const ALLOWED_FONT_FAMILIES = new Set([
   "'Be Vietnam Pro', sans-serif",
@@ -233,6 +233,16 @@ function safeJsonParse(raw) {
   });
 }
 
+function sanitizeMindmapTree(raw, depth = 0) {
+  const safe = raw && typeof raw === 'object' ? raw : {};
+  const id = typeof safe.id === 'string' && safe.id ? safe.id : uid('mm');
+  const text = typeof safe.text === 'string' ? safe.text.slice(0, 140) : (depth === 0 ? 'CHỦ ĐỀ CHÍNH' : 'Nhánh mới');
+  const children = depth < 7 && Array.isArray(safe.children)
+    ? safe.children.slice(0, 24).map((c) => sanitizeMindmapTree(c, depth + 1))
+    : [];
+  return { id, text, children };
+}
+
 function validateProjectPayload(parsed) {
   if (!parsed || typeof parsed !== 'object') return null;
   const nodes = Array.isArray(parsed.nodes)
@@ -301,6 +311,8 @@ function validateProjectPayload(parsed) {
             clean.rightTitle = typeof n.rightTitle === 'string' ? n.rightTitle : '✅ Cách mới / Đúng';
             clean.leftBody = typeof n.leftBody === 'string' ? n.leftBody : '';
             clean.rightBody = typeof n.rightBody === 'string' ? n.rightBody : '';
+          } else if (clean.kind === 'mindmap') {
+            clean.mindmap = sanitizeMindmapTree(n.mindmap, 0);
           }
           return clean;
         })
@@ -737,6 +749,216 @@ function applyNodeVisualStyles(node, el) {
 const FUNNEL_TIER_COLORS = [
   '#0b2e33', '#103c42', '#166556', '#ea4c0b', '#f95c14', '#0284c7', '#7c3aed', '#db2777',
 ];
+
+const MINDMAP_BRANCH_COLORS = [
+  '#0284c7', '#7c3aed', '#e11d48', '#16a34a', '#d97706', '#4f46e5', '#0d9488', '#db2777',
+];
+
+function renderMindmapInside(node, el, focusMmId = null) {
+  if (!node.mindmap || typeof node.mindmap !== 'object') {
+    node.mindmap = sanitizeMindmapTree(null, 0);
+  }
+  el.querySelector('.mm-hint-bar')?.remove();
+  el.querySelector('.mm-canvas')?.remove();
+
+  const hint = document.createElement('div');
+  hint.className = 'mm-hint-bar';
+  hint.innerHTML = '<span><kbd>Tab</kbd> thêm nhánh con · <kbd>Enter</kbd> thêm ngang cấp · <kbd>Backspace</kbd> (khi trống) xóa</span>';
+
+  const canvas = document.createElement('div');
+  canvas.className = 'mm-canvas';
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const linksSvg = document.createElementNS(ns, 'svg');
+  linksSvg.setAttribute('class', 'mm-links-svg');
+  canvas.appendChild(linksSvg);
+
+  const pillMap = new Map();
+  const edges = [];
+
+  const drawLinks = () => {
+    const cRect = canvas.getBoundingClientRect();
+    const z = state.zoom || 1;
+    linksSvg.innerHTML = '';
+    for (const { fromId, toId, color } of edges) {
+      const pEl = pillMap.get(fromId);
+      const cEl = pillMap.get(toId);
+      if (!pEl || !cEl) continue;
+      const pr = pEl.getBoundingClientRect();
+      const cr = cEl.getBoundingClientRect();
+      const x1 = (pr.right - cRect.left) / z;
+      const y1 = (pr.top + pr.height / 2 - cRect.top) / z;
+      const x2 = (cr.left - cRect.left) / z;
+      const y2 = (cr.top + cr.height / 2 - cRect.top) / z;
+      const mx = x1 + (x2 - x1) * 0.52;
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${mx.toFixed(1)} ${y1.toFixed(1)}, ${mx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', color);
+      path.setAttribute('stroke-width', '2.4');
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('stroke-opacity', '0.72');
+      linksSvg.appendChild(path);
+    }
+    measureAndCacheNodeSize(node, el);
+    updateArrowsForNode(node.id);
+  };
+
+  let linkRaf = null;
+  const scheduleLinks = () => {
+    if (linkRaf) return;
+    linkRaf = requestAnimationFrame(() => {
+      linkRaf = null;
+      drawLinks();
+    });
+  };
+
+  const buildBranch = (item, depth, branchColor, parentArr, idxInParent, parentId) => {
+    const branchEl = document.createElement('div');
+    branchEl.className = 'mm-branch';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'mm-pill-wrap';
+    wrap.style.setProperty('--mm-color', branchColor);
+
+    const pill = document.createElement('div');
+    pill.className = `mm-pill ${depth === 0 ? 'mm-lvl-0' : depth === 1 ? 'mm-lvl-1' : 'mm-lvl-sub'}`;
+    pill.contentEditable = 'false';
+    pill.spellcheck = false;
+    pill.textContent = item.text || '';
+    pillMap.set(item.id, pill);
+
+    const activateEdit = (selectAll = false) => {
+      selectItem('node', node.id);
+      pill.contentEditable = 'true';
+      el.classList.add('is-editing');
+      pill.focus();
+      const range = document.createRange();
+      range.selectNodeContents(pill);
+      if (!selectAll) range.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    };
+
+    pill.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      activateEdit(false);
+    });
+    pill.addEventListener('pointerdown', (e) => {
+      if (pill.isContentEditable) e.stopPropagation();
+    });
+    pill.addEventListener('paste', (e) => {
+      const plain = e.clipboardData?.getData('text/plain');
+      if (typeof plain === 'string') {
+        e.preventDefault();
+        document.execCommand('insertText', false, plain.replace(/\s+/g, ' '));
+      }
+    });
+    pill.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        e.stopPropagation();
+        const child = { id: uid('mm'), text: '', children: [] };
+        item.children.push(child);
+        renderMindmapInside(node, el, child.id);
+        pushHistory();
+      } else if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        const fresh = { id: uid('mm'), text: '', children: [] };
+        if (parentArr) {
+          parentArr.splice(idxInParent + 1, 0, fresh);
+        } else {
+          item.children.push(fresh);
+        }
+        renderMindmapInside(node, el, fresh.id);
+        pushHistory();
+      } else if ((e.key === 'Backspace' || e.key === 'Delete') && parentArr && pill.innerText.trim() === '') {
+        e.preventDefault();
+        e.stopPropagation();
+        parentArr.splice(idxInParent, 1);
+        const fallbackFocus = parentArr[Math.max(0, idxInParent - 1)]?.id || parentId;
+        renderMindmapInside(node, el, fallbackFocus);
+        pushHistory();
+      } else if (e.key === 'Escape') {
+        pill.blur();
+      }
+    });
+    pill.addEventListener('input', () => {
+      item.text = pill.innerText;
+      scheduleLinks();
+      scheduleAutosave();
+    });
+    pill.addEventListener('blur', () => {
+      pill.contentEditable = 'false';
+      el.classList.remove('is-editing');
+      pushHistory();
+    });
+
+    const tools = document.createElement('div');
+    tools.className = 'mm-node-tools';
+    tools.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+    const addBtn = document.createElement('button');
+    addBtn.className = 'mm-mini-btn';
+    addBtn.title = 'Thêm nhánh con (Tab)';
+    addBtn.textContent = '+';
+    addBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const child = { id: uid('mm'), text: '', children: [] };
+      item.children.push(child);
+      renderMindmapInside(node, el, child.id);
+      pushHistory();
+    });
+    tools.appendChild(addBtn);
+
+    if (parentArr) {
+      const delBtn = document.createElement('button');
+      delBtn.className = 'mm-mini-btn del';
+      delBtn.title = 'Xóa nhánh này';
+      delBtn.textContent = '×';
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        parentArr.splice(idxInParent, 1);
+        renderMindmapInside(node, el);
+        pushHistory();
+      });
+      tools.appendChild(delBtn);
+    }
+
+    wrap.append(pill, tools);
+    branchEl.appendChild(wrap);
+
+    if (item.children && item.children.length) {
+      const childrenEl = document.createElement('div');
+      childrenEl.className = 'mm-children';
+      item.children.forEach((child, cIdx) => {
+        const nextColor = depth === 0
+          ? MINDMAP_BRANCH_COLORS[cIdx % MINDMAP_BRANCH_COLORS.length]
+          : branchColor;
+        edges.push({ fromId: item.id, toId: child.id, color: nextColor });
+        childrenEl.appendChild(buildBranch(child, depth + 1, nextColor, item.children, cIdx, item.id));
+      });
+      branchEl.appendChild(childrenEl);
+    }
+
+    if (focusMmId && item.id === focusMmId) {
+      requestAnimationFrame(() => activateEdit(false));
+    }
+    return branchEl;
+  };
+
+  canvas.appendChild(buildBranch(node.mindmap, 0, '#0f172a', null, 0, null));
+  const firstPort = el.querySelector('.port');
+  if (firstPort) {
+    el.insertBefore(hint, firstPort);
+    el.insertBefore(canvas, firstPort);
+  } else {
+    el.append(hint, canvas);
+  }
+  requestAnimationFrame(drawLinks);
+}
 
 const EMOJI_CATALOG = [
   {
@@ -1741,6 +1963,8 @@ function createNodeElement(node) {
     el.querySelector('[data-field="rightTitle"]').textContent = node.rightTitle ?? '✅ Cách mới / Đúng';
     el.querySelector('[data-field="leftBody"]').textContent = node.leftBody || '';
     el.querySelector('[data-field="rightBody"]').textContent = node.rightBody || '';
+  } else if (node.kind === 'mindmap') {
+    renderMindmapInside(node, el);
   }
 
   // Apply custom font, size, background & border if saved on node
@@ -2113,7 +2337,7 @@ function alignSelectedNodes(mode) {
 }
 
 function showTextFormatBar(node) {
-  if (!node || ['pyramid', 'waterfall', 'table', 'emoji'].includes(node.kind)) {
+  if (!node || ['pyramid', 'waterfall', 'table', 'emoji', 'mindmap'].includes(node.kind)) {
     textFormatBar.classList.add('hidden');
     return;
   }
@@ -4500,6 +4724,65 @@ function renderBoardToCanvas() {
 
       drawCompareCol(n.x + pad, '#fff1f2', '#fda4af', '#be123c', n.leftTitle, n.leftBody);
       drawCompareCol(n.x + pad + colW + gap, '#f0fdf4', '#86efac', '#15803d', n.rightTitle, n.rightBody);
+    } else if (n.kind === 'mindmap' && n.mindmap) {
+      ctx.fillStyle = n.customBg || '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = n.customBorder || '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const domNode = nodeElMap.get(n.id);
+      const canvasDom = domNode?.querySelector('.mm-canvas');
+      if (domNode && canvasDom) {
+        const nodeRect = domNode.getBoundingClientRect();
+        const z = state.zoom || 1;
+        // Draw directly from live SVG links + pills for pixel-accurate export
+        const pillEls = [...domNode.querySelectorAll('.mm-pill')];
+        const linkPaths = [...domNode.querySelectorAll('.mm-links-svg path')];
+        const cRect = canvasDom.getBoundingClientRect();
+        const offX = (cRect.left - nodeRect.left) / z;
+        const offY = (cRect.top - nodeRect.top) / z;
+
+        ctx.save();
+        ctx.translate(n.x + offX, n.y + offY);
+        for (const lp of linkPaths) {
+          const dStr = lp.getAttribute('d') || '';
+          const nums = dStr.match(/-?\d+(\.\d+)?/g)?.map(Number);
+          if (nums && nums.length >= 8) {
+            ctx.beginPath();
+            ctx.moveTo(nums[0], nums[1]);
+            ctx.bezierCurveTo(nums[2], nums[3], nums[4], nums[5], nums[6], nums[7]);
+            ctx.strokeStyle = lp.getAttribute('stroke') || '#0284c7';
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        for (const pEl of pillEls) {
+          const pr = pEl.getBoundingClientRect();
+          const px = n.x + (pr.left - nodeRect.left) / z;
+          const py = n.y + (pr.top - nodeRect.top) / z;
+          const pw = pr.width / z;
+          const ph = pr.height / z;
+          const cs = getComputedStyle(pEl);
+          drawRoundRect(ctx, px, py, pw, ph, pEl.classList.contains('mm-lvl-0') ? 14 : 11);
+          ctx.fillStyle = pEl.classList.contains('mm-lvl-0') ? '#0f172a' : (cs.backgroundColor || '#ffffff');
+          ctx.fill();
+          if (pEl.classList.contains('mm-lvl-sub')) {
+            ctx.strokeStyle = cs.borderLeftColor || '#0284c7';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+          ctx.fillStyle = cs.color || '#0f172a';
+          ctx.font = `${pEl.classList.contains('mm-lvl-0') ? '800 15px' : pEl.classList.contains('mm-lvl-1') ? '700 13.5px' : '500 13px'} ${fontFam}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pEl.innerText || '', px + pw / 2, py + ph / 2);
+        }
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+      }
     } else {
       ctx.fillStyle = n.customBg || (isNeon ? '#131126' : '#ffffff');
       ctx.fill();
