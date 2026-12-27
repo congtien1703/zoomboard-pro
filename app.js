@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227e';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227e';
+import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227f';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227f';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -103,15 +103,34 @@ const clone = (obj) => JSON.parse(JSON.stringify(obj));
 // SECURITY HELPERS (XSS & PROTOTYPE-POLLUTION GUARDS)
 // =========================================================
 const VALID_HEX = /^#[0-9a-fA-F]{3,8}$/;
+const VALID_IMAGE_DATA_URL = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i;
 const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video', 'table', 'waterfall', 'emoji']);
 const ALLOWED_HTML_TAGS = new Set(['B', 'I', 'U', 'S', 'STRONG', 'EM', 'BR', 'DIV', 'P', 'UL', 'OL', 'LI', 'SPAN', 'FONT']);
+const ALLOWED_FONT_FAMILIES = new Set([
+  "'Be Vietnam Pro', sans-serif",
+  "'Lexend', sans-serif",
+  "'Montserrat', sans-serif",
+  "'Merriweather', serif",
+  "'Patrick Hand', cursive",
+  "'JetBrains Mono', monospace",
+]);
+
+function parseHexRgb(hex, fallback = '#ffffff') {
+  const safe = sanitizeColor(hex, fallback);
+  const raw = safe === 'transparent' ? fallback.slice(1) : safe.slice(1);
+  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw.slice(0, 6);
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return {
+    r: Number.isNaN(r) ? 255 : r,
+    g: Number.isNaN(g) ? 255 : g,
+    b: Number.isNaN(b) ? 255 : b,
+  };
+}
 
 function getContrastText(hex) {
-  const safe = sanitizeColor(hex, '#ffffff').slice(1);
-  const full = safe.length === 3 ? safe.split('').map((c) => c + c).join('') : safe.slice(0, 6);
-  const r = parseInt(full.slice(0, 2), 16) || 255;
-  const g = parseInt(full.slice(2, 4), 16) || 255;
-  const b = parseInt(full.slice(4, 6), 16) || 255;
+  const { r, g, b } = parseHexRgb(hex, '#ffffff');
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return lum < 0.54 ? '#ffffff' : '#0f172a';
 }
@@ -219,28 +238,92 @@ function validateProjectPayload(parsed) {
   const nodes = Array.isArray(parsed.nodes)
     ? parsed.nodes
         .filter((n) => n && typeof n === 'object' && VALID_NODE_KINDS.has(n.kind))
-        .map((n) => ({
-          ...n,
-          id: typeof n.id === 'string' && n.id ? n.id : uid('n'),
-          x: Number.isFinite(Number(n.x)) ? Number(n.x) : 100,
-          y: Number.isFinite(Number(n.y)) ? Number(n.y) : 100,
-          w: Math.max(80, Number.isFinite(Number(n.w)) ? Number(n.w) : 240),
-          h: Math.max(40, Number.isFinite(Number(n.h)) ? Number(n.h) : 120),
-          customBg: n.customBg ? sanitizeColor(n.customBg, '') : '',
-          customBorder: n.customBorder ? sanitizeColor(n.customBorder, '') : '',
-          bodyHtml: n.bodyHtml ? sanitizeRichHtml(n.bodyHtml) : '',
-          imageSrc: typeof n.imageSrc === 'string' && n.imageSrc.startsWith('data:image/') ? n.imageSrc : '',
-          videoUrl: typeof n.videoUrl === 'string' ? n.videoUrl : '',
-          embedUrl: typeof n.embedUrl === 'string' ? parseVideoEmbedUrl(n.embedUrl) : (typeof n.videoUrl === 'string' ? parseVideoEmbedUrl(n.videoUrl) : ''),
-        }))
+        .map((n) => {
+          const clean = {
+            ...n,
+            id: typeof n.id === 'string' && n.id ? n.id : uid('n'),
+            x: Number.isFinite(Number(n.x)) ? Number(n.x) : 100,
+            y: Number.isFinite(Number(n.y)) ? Number(n.y) : 100,
+            w: Math.max(80, Number.isFinite(Number(n.w)) ? Number(n.w) : 240),
+            h: Math.max(40, Number.isFinite(Number(n.h)) ? Number(n.h) : 120),
+            customBg: n.customBg ? sanitizeColor(n.customBg, '') : '',
+            customBorder: n.customBorder ? sanitizeColor(n.customBorder, '') : '',
+            fontFamily: typeof n.fontFamily === 'string' && ALLOWED_FONT_FAMILIES.has(n.fontFamily) ? n.fontFamily : '',
+            bodyHtml: n.bodyHtml ? sanitizeRichHtml(n.bodyHtml) : '',
+            imageSrc: typeof n.imageSrc === 'string' && VALID_IMAGE_DATA_URL.test(n.imageSrc) ? n.imageSrc : '',
+            videoUrl: typeof n.videoUrl === 'string' ? n.videoUrl : '',
+            embedUrl: typeof n.embedUrl === 'string' ? parseVideoEmbedUrl(n.embedUrl) : (typeof n.videoUrl === 'string' ? parseVideoEmbedUrl(n.videoUrl) : ''),
+          };
+          if (clean.kind === 'pyramid') {
+            clean.pyramidMode = ['normal', 'reverse', 'hybrid'].includes(n.pyramidMode) ? n.pyramidMode : 'normal';
+            clean.tiers = Array.isArray(n.tiers) && n.tiers.length
+              ? n.tiers.slice(0, 8).map((t, i) => ({
+                  label: typeof t?.label === 'string' ? t.label : `TẦNG ${i + 1}`,
+                  sub: typeof t?.sub === 'string' ? t.sub : (typeof t?.stat === 'string' ? t.stat : ''),
+                  bg: t?.bg ? sanitizeColor(t.bg, '') : '',
+                }))
+              : [{ label: 'TẦNG 1', sub: '' }, { label: 'TẦNG 2', sub: '' }, { label: 'TẦNG 3', sub: '' }];
+          } else if (clean.kind === 'waterfall') {
+            clean.branches = Array.isArray(n.branches) && n.branches.length
+              ? n.branches.slice(0, 8).map((b, i) => ({
+                  title: typeof b?.title === 'string' ? b.title : `NHÁNH ${i + 1}`,
+                  items: Array.isArray(b?.items) ? b.items.slice(0, 12).map((x) => String(x ?? '')) : [],
+                }))
+              : [{ title: 'NHÁNH 1', items: ['Kênh đăng'] }];
+          } else if (clean.kind === 'table' && n.table && typeof n.table === 'object') {
+            const rows = Math.min(12, Math.max(1, Number(n.table.rows) || 3));
+            const cols = Math.min(10, Math.max(1, Number(n.table.cols) || 3));
+            const cellColors = {};
+            if (n.table.cellColors && typeof n.table.cellColors === 'object') {
+              for (const [k, v] of Object.entries(n.table.cellColors)) {
+                const m = /^(\d+),(\d+)$/.exec(k);
+                if (m && Number(m[1]) < rows && Number(m[2]) < cols) {
+                  const sc = sanitizeColor(v, '');
+                  if (sc && sc !== 'transparent') cellColors[k] = sc;
+                }
+              }
+            }
+            clean.table = {
+              rows,
+              cols,
+              headerBg: sanitizeColor(n.table.headerBg, '#0f172a'),
+              rowHeaderBg: sanitizeColor(n.table.rowHeaderBg, '#f1f5f9'),
+              zebraBg: sanitizeColor(n.table.zebraBg, '#f8fafc'),
+              cells: Array.from({ length: rows }, (_, r) =>
+                Array.from({ length: cols }, (_, c) => String(n.table.cells?.[r]?.[c] ?? ''))
+              ),
+              cellColors,
+            };
+          } else if (clean.kind === 'emoji') {
+            clean.emoji = typeof n.emoji === 'string' && n.emoji.trim() ? n.emoji.trim().slice(0, 8) : '🔥';
+          }
+          return clean;
+        })
     : [];
   const arrows = Array.isArray(parsed.arrows)
-    ? parsed.arrows.filter((a) => a && typeof a === 'object' && typeof a.from === 'string' && typeof a.to === 'string')
+    ? parsed.arrows
+        .filter((a) => a && typeof a === 'object' && typeof a.from === 'string' && typeof a.to === 'string')
+        .map((a) => ({
+          ...a,
+          id: typeof a.id === 'string' && a.id ? a.id : uid('arr'),
+          color: typeof a.color === 'string' && ACCENT_HEX[a.color] ? a.color : 'cyan',
+          color2: typeof a.color2 === 'string' && ACCENT_HEX[a.color2] ? a.color2 : getPairedSecondColor(a.color || 'cyan'),
+          customColor: a.customColor ? sanitizeColor(a.customColor, '') : '',
+          cr: Number.isFinite(Number(a.cr)) ? Number(a.cr) : 100,
+        }))
     : [];
   const strokes = Array.isArray(parsed.strokes)
     ? parsed.strokes
         .filter((s) => s && typeof s === 'object' && Array.isArray(s.points))
-        .map((s) => ({ ...s, id: typeof s.id === 'string' && s.id ? s.id : uid('str') }))
+        .map((s) => ({
+          ...s,
+          id: typeof s.id === 'string' && s.id ? s.id : uid('str'),
+          color: sanitizeColor(s.color, '#f43f5e'),
+          size: Math.min(24, Math.max(1, Number(s.size) || 4)),
+          points: s.points
+            .filter((p) => p && Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)))
+            .map((p) => ({ x: Number(p.x), y: Number(p.y) })),
+        }))
     : [];
   return {
     theme: parsed.theme === 'neon' ? 'neon' : 'white',
@@ -298,14 +381,17 @@ function scheduleAutosave() {
 }
 
 function pushHistory() {
-  historyStack.push(
-    JSON.stringify({
-      title: state.title,
-      nodes: state.nodes,
-      arrows: state.arrows,
-      strokes: state.strokes,
-    })
-  );
+  const snap = JSON.stringify({
+    title: state.title,
+    nodes: state.nodes,
+    arrows: state.arrows,
+    strokes: state.strokes,
+  });
+  if (historyStack.length && historyStack[historyStack.length - 1] === snap) {
+    scheduleAutosave();
+    return;
+  }
+  historyStack.push(snap);
   if (historyStack.length > 50) historyStack.shift();
   redoStack = [];
   scheduleAutosave();
@@ -527,11 +613,7 @@ function getShapeSvgHtml(shapeType, fill, stroke) {
 }
 
 function hexToRgba(hex, alpha = 0.45) {
-  const safe = sanitizeColor(hex, '#facc15').slice(1);
-  const full = safe.length === 3 ? safe.split('').map((c) => c + c).join('') : safe.slice(0, 6);
-  const r = parseInt(full.slice(0, 2), 16) || 250;
-  const g = parseInt(full.slice(2, 4), 16) || 204;
-  const b = parseInt(full.slice(4, 6), 16) || 21;
+  const { r, g, b } = parseHexRgb(hex, '#facc15');
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
@@ -541,27 +623,45 @@ function getPairedSecondColor(firstColor) {
   return ARROW_COLOR_CYCLE[(idx >= 0 ? idx + 1 : 1) % ARROW_COLOR_CYCLE.length];
 }
 
-function ensureArrowMarker(hex) {
-  const safeHex = sanitizeColor(hex, '#38bdf8');
-  const id = `arrow-hex-${safeHex.slice(1).toLowerCase()}`;
+function ensureArrowMarker(hex, customKey = '') {
+  const raw = sanitizeColor(hex, '#38bdf8');
+  const safeHex = raw === 'transparent' ? '#38bdf8' : raw;
+  const id = customKey ? `arrow-m-${customKey}` : `arrow-hex-${safeHex.slice(1).toLowerCase()}`;
   const svg = arrowsGroup.closest('svg');
   const defs = svg?.querySelector('defs');
-  if (defs && !defs.querySelector(`#${id}`)) {
-    const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
-    marker.setAttribute('id', id);
-    marker.setAttribute('viewBox', '0 0 10 10');
-    marker.setAttribute('refX', '8');
-    marker.setAttribute('refY', '5');
-    marker.setAttribute('markerWidth', '7');
-    marker.setAttribute('markerHeight', '7');
-    marker.setAttribute('orient', 'auto-start-reverse');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M 0 1 L 10 5 L 0 9 z');
-    path.setAttribute('fill', safeHex);
-    marker.appendChild(path);
-    defs.appendChild(marker);
+  if (defs) {
+    let marker = defs.querySelector(`#${id}`);
+    if (!marker) {
+      marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+      marker.setAttribute('id', id);
+      marker.setAttribute('viewBox', '0 0 10 10');
+      marker.setAttribute('refX', '8');
+      marker.setAttribute('refY', '5');
+      marker.setAttribute('markerWidth', '7');
+      marker.setAttribute('markerHeight', '7');
+      marker.setAttribute('orient', 'auto-start-reverse');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M 0 1 L 10 5 L 0 9 z');
+      path.setAttribute('fill', safeHex);
+      marker.appendChild(path);
+      defs.appendChild(marker);
+    } else if (customKey) {
+      marker.firstElementChild?.setAttribute('fill', safeHex);
+    }
   }
   return `url(#${id})`;
+}
+
+function updateArrowColorInPlace(arrow) {
+  const entry = arrowDomMap.get(arrow.id);
+  if (!entry) return;
+  const colorKey = arrow.color || 'cyan';
+  const rawHex = arrow.customColor ? sanitizeColor(arrow.customColor, ACCENT_HEX[colorKey] || ACCENT_HEX.cyan) : (ACCENT_HEX[colorKey] || ACCENT_HEX.cyan);
+  const hex = rawHex === 'transparent' ? ACCENT_HEX.cyan : rawHex;
+  const markerUrl = ensureArrowMarker(hex, arrow.customColor ? arrow.id : '');
+  entry.base.setAttribute('stroke', hex);
+  entry.base.setAttribute('marker-end', markerUrl);
+  if (entry.flow) entry.flow.setAttribute('stroke', hex);
 }
 
 function applyNodeVisualStyles(node, el) {
@@ -916,6 +1016,7 @@ function createNodeElement(node) {
       iframe.src = node.embedUrl;
       iframe.loading = 'lazy';
       iframe.allowFullscreen = true;
+      iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups');
       iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
       iframe.referrerPolicy = 'strict-origin-when-cross-origin';
       stageBox.appendChild(iframe);
@@ -1021,14 +1122,23 @@ function createNodeElement(node) {
       return { lbl, inp };
     };
 
+    const pruneCellColors = () => {
+      for (const k of Object.keys(tbl.cellColors)) {
+        const [rr, cc] = k.split(',').map(Number);
+        if (rr >= tbl.rows || cc >= tbl.cols) delete tbl.cellColors[k];
+      }
+    };
+
     ctrls.appendChild(makeDimInput('Hàng', tbl.rows, 1, 12, (n) => {
       tbl.rows = n;
+      pruneCellColors();
       node.h = Math.max(node.h, 64 + n * 42);
       renderAll();
       pushHistory();
     }));
     ctrls.appendChild(makeDimInput('Cột', tbl.cols, 1, 10, (n) => {
       tbl.cols = n;
+      pruneCellColors();
       node.w = Math.max(node.w, 80 + n * 115);
       renderAll();
       pushHistory();
@@ -1256,8 +1366,10 @@ function createNodeElement(node) {
       threads: 'traffic_threads',
       zalo: 'traffic_zalo',
       zalo_group: 'traffic_zalo',
+      google: 'traffic_search',
       search: 'traffic_search',
       email: 'traffic_email',
+      live: 'traffic_podcast',
       podcast: 'traffic_podcast',
       web: 'traffic_web',
     };
@@ -1355,9 +1467,7 @@ function createNodeElement(node) {
 
     node.tiers.forEach((tier, idx) => {
       const { tl, tr, bl, br } = getFunnelTrapezoid(mode, idx, total);
-      const bg = tier.bg && /^#[0-9a-f]{3,8}$/i.test(tier.bg)
-        ? tier.bg
-        : FUNNEL_TIER_COLORS[idx % FUNNEL_TIER_COLORS.length];
+      const bg = sanitizeColor(tier.bg, FUNNEL_TIER_COLORS[idx % FUNNEL_TIER_COLORS.length]);
 
       const row = document.createElement('div');
       row.className = 'pyramid-tier';
@@ -1603,6 +1713,24 @@ function createNodeElement(node) {
   if (bodyNode && node.fontSize) bodyNode.style.fontSize = `${node.fontSize}px`;
   applyNodeVisualStyles(node, el);
 
+  // Batched rAF node re-measurement to prevent layout thrashing while typing
+  let measureRaf = null;
+  const scheduleNodeMeasure = () => {
+    if (measureRaf) return;
+    measureRaf = requestAnimationFrame(() => {
+      measureRaf = null;
+      if (node.kind === 'shape' && node.shapeType !== 'triangle') {
+        const inner = el.querySelector('.shape-inner');
+        if (inner && inner.scrollHeight + 24 > node.h) {
+          node.h = inner.scrollHeight + 24;
+          el.style.height = `${node.h}px`;
+        }
+      }
+      measureAndCacheNodeSize(node, el);
+      updateArrowsForNode(node.id);
+    });
+  };
+
   // Bind editable fields: double-click to edit, single-click anywhere to drag!
   el.querySelectorAll('[data-field]').forEach((fieldEl) => {
     const field = fieldEl.dataset.field;
@@ -1610,6 +1738,13 @@ function createNodeElement(node) {
       e.stopPropagation();
       selectItem('node', node.id);
       enterFieldEdit(node, el, fieldEl);
+    });
+    fieldEl.addEventListener('paste', (e) => {
+      const plain = e.clipboardData?.getData('text/plain');
+      if (typeof plain === 'string') {
+        e.preventDefault();
+        document.execCommand('insertText', false, plain);
+      }
     });
     fieldEl.addEventListener('keydown', (e) => {
       if (field === 'title' && e.key === 'Enter' && !e.shiftKey) {
@@ -1631,16 +1766,8 @@ function createNodeElement(node) {
     });
     fieldEl.addEventListener('input', () => {
       node[field] = fieldEl.innerText;
-      if (field === 'body') node.bodyHtml = fieldEl.innerHTML;
-      if (node.kind === 'shape' && node.shapeType !== 'triangle') {
-        const inner = el.querySelector('.shape-inner');
-        if (inner && inner.scrollHeight + 24 > node.h) {
-          node.h = inner.scrollHeight + 24;
-          el.style.height = `${node.h}px`;
-        }
-      }
-      measureAndCacheNodeSize(node, el);
-      updateArrowsForNode(node.id);
+      if (field === 'body') node.bodyHtml = sanitizeRichHtml(fieldEl.innerHTML);
+      scheduleNodeMeasure();
       scheduleAutosave();
     });
     fieldEl.addEventListener('blur', () => {
@@ -1944,7 +2071,10 @@ function alignSelectedNodes(mode) {
 }
 
 function showTextFormatBar(node) {
-  if (!node) return;
+  if (!node || ['pyramid', 'waterfall', 'table', 'emoji'].includes(node.kind)) {
+    textFormatBar.classList.add('hidden');
+    return;
+  }
   textFormatBar.classList.remove('hidden');
   $('tfFont').value = node.fontFamily || "'Be Vietnam Pro', sans-serif";
   $('tfSize').value = String(node.fontSize || (node.kind === 'text' ? 22 : 15));
@@ -2151,6 +2281,7 @@ function startNodeDrag(node, el, startEvent) {
   const onUp = () => {
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
     if (rafId) {
       cancelAnimationFrame(rafId);
       flush();
@@ -2163,6 +2294,7 @@ function startNodeDrag(node, el, startEvent) {
 
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
 }
 
 function startNodeResize(node, el, startEvent) {
@@ -2199,6 +2331,7 @@ function startNodeResize(node, el, startEvent) {
   const onUp = () => {
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -2211,6 +2344,7 @@ function startNodeResize(node, el, startEvent) {
 
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
 }
 
 // =========================================================
@@ -2354,7 +2488,7 @@ function renderArrows() {
     base.setAttribute('class', `arrow-path${isSel ? ' arrow-selected' : ''}`);
     base.setAttribute('stroke', hex);
     base.setAttribute('stroke-opacity', arrow.animated ? '0.42' : '0.95');
-    base.setAttribute('marker-end', ensureArrowMarker(hex));
+    base.setAttribute('marker-end', ensureArrowMarker(hex, arrow.customColor ? arrow.id : ''));
     svgFrag.appendChild(base);
 
     let flow = null;
@@ -2367,6 +2501,7 @@ function renderArrows() {
     }
 
     // 2nd parallel return line in a distinct 2nd color when bidirectional
+    let hit2 = null;
     let base2 = null;
     let flow2 = null;
     let labelMid = mid;
@@ -2376,12 +2511,22 @@ function renderArrows() {
       const lane2 = baseLane + 9;
       const rev = computeBezier(p2, arrow.toPort || 'left', p1, arrow.fromPort || 'right', -lane2);
 
+      hit2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      hit2.setAttribute('d', rev.d);
+      hit2.setAttribute('class', 'arrow-hit');
+      hit2.dataset.arrowId = arrow.id;
+      hit2.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        selectItem('arrow', arrow.id);
+      });
+      svgFrag.appendChild(hit2);
+
       base2 = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       base2.setAttribute('d', rev.d);
       base2.setAttribute('class', `arrow-path${isSel ? ' arrow-selected' : ''}`);
       base2.setAttribute('stroke', hex2);
       base2.setAttribute('stroke-opacity', arrow.animated ? '0.42' : '0.95');
-      base2.setAttribute('marker-end', `url(#arrow-${color2})`);
+      base2.setAttribute('marker-end', ensureArrowMarker(hex2));
       svgFrag.appendChild(base2);
 
       if (arrow.animated) {
@@ -2443,7 +2588,7 @@ function renderArrows() {
     }
 
     lblFrag.appendChild(badgeWrap);
-    arrowDomMap.set(arrow.id, { arrow, hit, base, flow, base2, flow2, badgeWrap, baseLane });
+    arrowDomMap.set(arrow.id, { arrow, hit, base, flow, hit2, base2, flow2, badgeWrap, baseLane });
   }
 
   arrowsGroup.appendChild(svgFrag);
@@ -2458,7 +2603,7 @@ function updateArrowsForNode(nodeId) {
   for (const aid of arrowIds) {
     const entry = arrowDomMap.get(aid);
     if (!entry) continue;
-    const { arrow, hit, base, flow, base2, flow2, badgeWrap, baseLane } = entry;
+    const { arrow, hit, base, flow, hit2, base2, flow2, badgeWrap, baseLane } = entry;
     const fromNode = nodeDataMap.get(arrow.from);
     const toNode = nodeDataMap.get(arrow.to);
     if (!fromNode || !toNode) continue;
@@ -2476,6 +2621,7 @@ function updateArrowsForNode(nodeId) {
     if (arrow.bidirectional && base2) {
       const lane2 = (baseLane || 0) + 9;
       const rev = computeBezier(p2, arrow.toPort || 'left', p1, arrow.fromPort || 'right', -lane2);
+      if (hit2) hit2.setAttribute('d', rev.d);
       base2.setAttribute('d', rev.d);
       if (flow2) flow2.setAttribute('d', rev.d);
       labelMid = {
@@ -2510,6 +2656,7 @@ function startArrowDrag(fromId, fromPort) {
   const onUp = (e) => {
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
     if (rafId) cancelAnimationFrame(rafId);
     tempArrow.classList.add('hidden');
 
@@ -2578,6 +2725,7 @@ function startArrowDrag(fromId, fromPort) {
 
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
 }
 
 // =========================================================
@@ -2712,10 +2860,12 @@ drawCanvas.addEventListener('pointerdown', (e) => {
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       if (erasedAny) pushHistory();
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     return;
   }
 
@@ -2748,6 +2898,7 @@ drawCanvas.addEventListener('pointerdown', (e) => {
         });
       }
     } else {
+      drawCanvasHasPixels = true;
       drawCtx.save();
       drawCtx.translate(state.pan.x, state.pan.y);
       drawCtx.scale(state.zoom, state.zoom);
@@ -2766,6 +2917,7 @@ drawCanvas.addEventListener('pointerdown', (e) => {
   const onUp = () => {
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
     if (hlRaf) {
       cancelAnimationFrame(hlRaf);
       hlRaf = null;
@@ -2781,6 +2933,7 @@ drawCanvas.addEventListener('pointerdown', (e) => {
 
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
 });
 
 // =========================================================
@@ -3218,11 +3371,14 @@ let timerTotalSec = 300;
 let timerRemainSec = 300;
 let timerInterval = null;
 
+let sharedAudioCtx = null;
 function playTimerChime() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') sharedAudioCtx = new AudioCtx();
+    if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+    const ctx = sharedAudioCtx;
     [523.25, 659.25, 783.99].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -3331,15 +3487,21 @@ function handleImagePaste(e) {
   }
 }
 
-function startNewBlankBoard() {
-  state.title = 'Bài giảng mới';
+function resetSimBaseline() {
+  simBaseline = null;
+  $('btnCompareAB')?.classList.remove('active');
+  if ($('btnCompareAB')) $('btnCompareAB').textContent = 'So A/B';
+}
+
+function startNewBlankBoard(resetTitle = true) {
+  if (resetTitle) {
+    state.title = 'Bài giảng mới';
+    boardTitleInput.value = state.title;
+  }
   state.nodes = [];
   state.arrows = [];
   state.strokes = [];
-  simBaseline = null;
-  $('btnCompareAB').classList.remove('active');
-  $('btnCompareAB').textContent = 'So A/B';
-  boardTitleInput.value = state.title;
+  resetSimBaseline();
   selected = null;
   selectedIds.clear();
   state.zoom = 1;
@@ -3347,7 +3509,7 @@ function startNewBlankBoard() {
   applyStageTransformImmediate();
   renderAll();
   pushHistory();
-  showToast('Đã tạo bảng trắng mới');
+  showToast(resetTitle ? 'Đã tạo bảng trắng mới' : 'Đã xóa trắng bảng');
 }
 
 function exportProjectJson() {
@@ -3429,6 +3591,7 @@ function renderSavedLessons() {
       if (!valid) return showToast('Dữ liệu dự án không hợp lệ');
       state.currency = valid.currency;
       $('btnCurrency').textContent = state.currency === 'VND' ? 'VNĐ' : 'USD';
+      resetSimBaseline();
       setTheme(valid.theme);
       setSimEnabled(valid.simEnabled);
       applySnapshot(valid);
@@ -3596,9 +3759,28 @@ function exportBoardToPng() {
       ctx.fillStyle = '#0f172a';
       ctx.font = `800 15px ${fontFam}`;
       const ty = drawWrappedText(ctx, n.title || '', n.x + 16, n.y + 28, nw - 32, 20);
-      ctx.fillStyle = '#1e293b';
-      ctx.font = `500 ${n.fontSize || 15}px ${fontFam}`;
-      drawWrappedText(ctx, n.body || '', n.x + 16, ty + 8, nw - 32, (n.fontSize || 15) + 6);
+      const revMode = n.revealMode || (n.hiddenBody ? 'all' : 'none');
+      if (revMode === 'all') {
+        drawRoundRect(ctx, n.x + 14, ty + 4, nw - 28, Math.max(36, nh - (ty - n.y) - 18), 8);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fill();
+        ctx.fillStyle = '#475569';
+        ctx.font = `700 13px ${fontFam}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('👁 Đáp án đang ẩn', n.x + nw / 2, ty + 26);
+        ctx.textAlign = 'left';
+      } else if (revMode === 'lines') {
+        const lines = String(n.body || '').split('\n').map((l) => l.trim()).filter(Boolean);
+        const shown = new Set(Array.isArray(n.revealedLines) ? n.revealedLines : []);
+        const displayText = lines.map((l, idx) => (shown.has(idx) ? l : `👁 Dòng ${idx + 1} (đang ẩn)`)).join('\n');
+        ctx.fillStyle = '#1e293b';
+        ctx.font = `500 ${n.fontSize || 15}px ${fontFam}`;
+        drawWrappedText(ctx, displayText, n.x + 16, ty + 8, nw - 32, (n.fontSize || 15) + 6);
+      } else {
+        ctx.fillStyle = '#1e293b';
+        ctx.font = `500 ${n.fontSize || 15}px ${fontFam}`;
+        drawWrappedText(ctx, n.body || '', n.x + 16, ty + 8, nw - 32, (n.fontSize || 15) + 6);
+      }
     } else if (n.kind === 'image') {
       ctx.fillStyle = n.customBg || (isNeon ? '#131126' : '#ffffff');
       ctx.fill();
@@ -3661,9 +3843,14 @@ function exportBoardToPng() {
           ctx.strokeStyle = '#cbd5e1';
           ctx.lineWidth = 1;
           ctx.strokeRect(tx + c * cw, ty + r * rh, cw, rh);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(tx + c * cw + 2, ty + r * rh + 2, cw - 4, rh - 4);
+          ctx.clip();
           ctx.fillStyle = getContrastText(bg);
           ctx.font = `${r === 0 ? '800' : c === 0 ? '700' : '500'} 12.5px ${fontFam}`;
-          ctx.fillText(String(tbl.cells?.[r]?.[c] || '').slice(0, 28), tx + c * cw + 7, ty + r * rh + rh / 2 + 4);
+          ctx.fillText(String(tbl.cells?.[r]?.[c] || ''), tx + c * cw + 7, ty + r * rh + rh / 2 + 4);
+          ctx.restore();
         }
       }
     } else if (n.kind === 'text') {
@@ -3755,9 +3942,7 @@ function exportBoardToPng() {
         const { tl, tr, bl, br } = getFunnelTrapezoid(mode, i, tiers.length);
         const y0 = innerTop + i * (tierH + gap);
         const y1 = y0 + tierH;
-        const fill = t.bg && /^#[0-9a-f]{3,8}$/i.test(t.bg)
-          ? t.bg
-          : FUNNEL_TIER_COLORS[i % FUNNEL_TIER_COLORS.length];
+        const fill = sanitizeColor(t.bg, FUNNEL_TIER_COLORS[i % FUNNEL_TIER_COLORS.length]);
 
         ctx.beginPath();
         ctx.moveTo(innerX + (tl / 100) * innerW, y0);
@@ -3858,6 +4043,17 @@ function exportBoardToPng() {
       });
       ctx.textAlign = 'left';
     } else if (n.kind === 'emoji') {
+      if (n.customBg && n.customBg !== 'transparent') {
+        drawRoundRect(ctx, n.x, n.y, nw, nh, 14);
+        ctx.fillStyle = n.customBg;
+        ctx.fill();
+      }
+      if (n.customBorder) {
+        drawRoundRect(ctx, n.x, n.y, nw, nh, 14);
+        ctx.strokeStyle = n.customBorder;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       const fs = Math.max(24, Math.round(Math.min(nw, nh) * 0.72));
       ctx.font = `${fs}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
       ctx.textAlign = 'center';
@@ -4208,7 +4404,7 @@ function bindEvents() {
       const a = state.arrows.find((x) => x.id === selected.id);
       if (a) {
         a.customColor = e.target.value;
-        renderArrows();
+        updateArrowColorInPlace(a);
         scheduleAutosave();
       }
       return;
@@ -4334,6 +4530,7 @@ function bindEvents() {
         if (!valid) throw new Error('invalid');
         state.currency = valid.currency;
         $('btnCurrency').textContent = state.currency === 'VND' ? 'VNĐ' : 'USD';
+        resetSimBaseline();
         setTheme(valid.theme);
         setSimEnabled(valid.simEnabled);
         applySnapshot(valid);
@@ -4350,18 +4547,8 @@ function bindEvents() {
   });
 
   $('btnClearBoard').addEventListener('click', () => {
-    state.nodes = [];
-    state.arrows = [];
-    state.strokes = [];
-    selected = null;
-    selectedIds.clear();
-    simBaseline = null;
-    $('btnCompareAB').classList.remove('active');
-    $('btnCompareAB').textContent = 'So A/B';
-    renderAll();
-    pushHistory();
+    startNewBlankBoard(false);
     $('modalSave').classList.add('hidden');
-    showToast('Đã xóa trắng bảng');
   });
 
   // Rich Text Format Bar controls (preserve selection via mousedown preventDefault)
@@ -4383,8 +4570,17 @@ function bindEvents() {
 
   $('tfColorPicker').addEventListener('input', (e) => {
     document.execCommand('foreColor', false, e.target.value);
-    syncActiveNodeRichText();
+    const id = activeEditNodeId || (selected?.type === 'node' ? selected.id : null);
+    const n = id ? nodeDataMap.get(id) : null;
+    const dom = id ? nodeElMap.get(id) : null;
+    const bodyEl = dom?.querySelector('[data-field="body"]');
+    if (n && bodyEl) {
+      n.body = bodyEl.innerText;
+      n.bodyHtml = sanitizeRichHtml(bodyEl.innerHTML);
+    }
+    scheduleAutosave();
   });
+  $('tfColorPicker').addEventListener('change', () => syncActiveNodeRichText());
 
   const applyFontSize = (rawVal) => {
     const size = Math.min(96, Math.max(10, Math.round(Number(rawVal) || 15)));
@@ -4463,8 +4659,8 @@ function bindEvents() {
           });
           ctxMenu.querySelector('#ctxMenuArrowColor')?.addEventListener('input', (ev) => {
             arrow.customColor = ev.target.value;
-            renderArrows();
-            updateContextBar();
+            updateArrowColorInPlace(arrow);
+            $('ctxBorderPicker').value = ev.target.value;
             scheduleAutosave();
           });
           ctxMenu.querySelector('#ctxMenuArrowColor')?.addEventListener('change', () => {
@@ -4562,9 +4758,9 @@ function bindEvents() {
             });
           });
           ctxMenu.querySelector('[data-act="format"]')?.addEventListener('click', () => {
-            const nodeEl = nodeElMap.get(node.id);
-            const target = nodeEl?.querySelector('[data-field="body"]') || nodeEl?.querySelector('[data-field="title"]');
-            if (target) enterFieldEdit(node, nodeEl, target);
+            const targetNodeEl = nodeElMap.get(node.id);
+            const target = targetNodeEl?.querySelector('[data-field="body"]') || targetNodeEl?.querySelector('[data-field="title"]');
+            if (target) enterFieldEdit(node, targetNodeEl, target);
             else showTextFormatBar(node);
             closeCtxMenu();
           });
