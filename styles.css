@@ -808,22 +808,6 @@ body.presenting #toolbar {
   font-weight: 500;
 }
 
-.media-action-btn {
-  border: 1px solid var(--panel-border);
-  background: var(--btn-bg);
-  color: var(--text-main);
-  font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.media-action-btn:hover { background: var(--btn-hover); }
-
 .media-stage {
   position: relative;
   flex: 1;
@@ -874,13 +858,6 @@ body.presenting #toolbar {
 .media-dropzone.drag-over {
   border-color: var(--c-cyan);
   background: rgba(56, 189, 248, 0.1);
-}
-
-.video-url-form {
-  width: 100%;
-  display: flex;
-  gap: 6px;
-  max-width: 380px;
 }
 
 .video-url-input {
@@ -1028,6 +1005,7 @@ body.dragging .node-video iframe {
   font-size: 13.5px;
   line-height: 1.4;
   vertical-align: middle;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
   outline: none;
