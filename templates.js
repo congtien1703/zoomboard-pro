@@ -484,6 +484,29 @@ export const PALETTE_ITEMS = {
       },
     },
     {
+      label: 'Mindmap (Sơ đồ tư duy)',
+      desc: 'Mỗi nhánh 1 màu, nhấn Tab thêm nhánh con, Enter thêm ngang cấp',
+      icon: '🌿',
+      bg: '#e0f2fe',
+      fg: '#0284c7',
+      node: {
+        kind: 'mindmap',
+        simRole: 'note',
+        color: 'cyan',
+        w: 620,
+        h: 280,
+        mindmap: {
+          id: 'mm_root',
+          text: 'CHỦ ĐỀ CHÍNH',
+          children: [
+            { id: 'mm_1', text: 'Nhánh 1', children: [{ id: 'mm_1a', text: 'Ý nhỏ 1.1', children: [] }] },
+            { id: 'mm_2', text: 'Nhánh 2', children: [{ id: 'mm_2a', text: 'Ý nhỏ 2.1', children: [] }] },
+            { id: 'mm_3', text: 'Nhánh 3', children: [{ id: 'mm_3a', text: 'Ý nhỏ 3.1', children: [] }] },
+          ],
+        },
+      },
+    },
+    {
       label: 'Sticky: Kiến thức',
       desc: 'Thẻ trống ghi nhớ kiến thức',
       icon: '📘',
