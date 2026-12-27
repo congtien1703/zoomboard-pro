@@ -127,6 +127,178 @@ export const PAGE_WIREFRAMES = {
     <rect x="52" y="68" width="76" height="6" rx="3" fill="#334155"/>
     <rect x="66" y="78" width="48" height="9" rx="4.5" fill="#22C55E"/>
   </svg>`,
+
+  // OFFER WIREFRAMES
+  offer_main: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#F0FDF4" stroke="#86EFAC" stroke-width="2"/>
+    <rect x="16" y="14" width="84" height="68" rx="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="24" y="24" width="54" height="6" rx="3" fill="#0F172A"/>
+    <rect x="24" y="36" width="66" height="9" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <rect x="24" y="50" width="66" height="9" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <rect x="24" y="65" width="66" height="10" rx="5" fill="#16A34A"/>
+    <rect x="110" y="18" width="54" height="60" rx="8" fill="#DCFCE7" stroke="#22C55E" stroke-width="1.6"/>
+    <circle cx="137" cy="40" r="14" fill="#16A34A"/>
+    <path d="M137 32V48M132 36H142M132 44H142" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="120" y="61" width="34" height="6" rx="3" fill="#15803D"/>
+  </svg>`,
+
+  offer_bump: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#FEFCE8" stroke="#FACC15" stroke-width="2" stroke-dasharray="6 4"/>
+    <rect x="18" y="20" width="22" height="22" rx="5" fill="#0284C7"/>
+    <path d="M23 31L27.5 35.5L35 26.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="48" y="22" width="110" height="8" rx="4" fill="#0F172A"/>
+    <rect x="48" y="35" width="84" height="5.5" rx="2.7" fill="#64748B"/>
+    <rect x="18" y="54" width="144" height="24" rx="7" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1.5"/>
+    <rect x="28" y="63" width="70" height="6" rx="3" fill="#0284C7"/>
+    <rect x="118" y="60" width="34" height="12" rx="6" fill="#0284C7"/>
+  </svg>`,
+
+  offer_upsell: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+    <path d="M36 68L56 32L76 50L90 22L104 50L124 32L144 68H36Z" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="90" cy="20" r="4.5" fill="#D97706"/>
+    <circle cx="56" cy="30" r="3.5" fill="#F59E0B"/>
+    <circle cx="124" cy="30" r="3.5" fill="#F59E0B"/>
+    <rect x="44" y="74" width="92" height="11" rx="5.5" fill="#D97706"/>
+  </svg>`,
+
+  offer_downsell: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="2"/>
+    <rect x="20" y="18" width="60" height="60" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="30" y="34" width="40" height="6" rx="3" fill="#94A3B8"/>
+    <line x1="26" y1="37" x2="74" y2="37" stroke="#F43F5E" stroke-width="2.5"/>
+    <rect x="30" y="50" width="40" height="10" rx="5" fill="#E2E8F0"/>
+    <path d="M88 48H102M97 42L103 48L97 54" stroke="#E11D48" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="110" y="18" width="52" height="60" rx="8" fill="#FFE4E6" stroke="#F43F5E" stroke-width="1.8"/>
+    <rect x="120" y="33" width="32" height="8" rx="4" fill="#E11D48"/>
+    <rect x="120" y="50" width="32" height="12" rx="6" fill="#F43F5E"/>
+  </svg>`,
+
+  offer_tripwire: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="2"/>
+    <polygon points="56,16 64,34 84,36 69,49 73,68 56,58 39,68 43,49 28,36 48,34" fill="#38BDF8" stroke="#0284C7" stroke-width="1.8" stroke-linejoin="round"/>
+    <rect x="96" y="24" width="66" height="9" rx="4.5" fill="#0F172A"/>
+    <rect x="96" y="39" width="52" height="6" rx="3" fill="#64748B"/>
+    <rect x="96" y="54" width="62" height="16" rx="8" fill="#0284C7"/>
+  </svg>`,
+
+  offer_sub: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#FAF5FF" stroke="#D8B4FE" stroke-width="2"/>
+    <path d="M68 34A22 22 0 1 1 50 56" stroke="#9333EA" stroke-width="4" stroke-linecap="round"/>
+    <polygon points="64,25 76,34 65,42" fill="#9333EA"/>
+    <rect x="104" y="22" width="58" height="12" rx="6" fill="#E9D5FF"/>
+    <rect x="104" y="42" width="58" height="12" rx="6" fill="#C084FC"/>
+    <rect x="104" y="62" width="58" height="12" rx="6" fill="#9333EA"/>
+  </svg>`,
+
+  offer_highticket: `<svg viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="92" rx="10" fill="#0F172A" stroke="#22C55E" stroke-width="2"/>
+    <polygon points="62,22 118,22 134,42 90,78 46,42" fill="#064E3B" stroke="#4ADE80" stroke-width="2.2" stroke-linejoin="round"/>
+    <polyline points="46,42 134,42" stroke="#4ADE80" stroke-width="1.6"/>
+    <polyline points="62,22 76,42 90,78 104,42 118,22" stroke="#4ADE80" stroke-width="1.6"/>
+  </svg>`,
+
+  // TRAFFIC VISUAL BANNERS
+  traffic_fb: `<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="72" rx="9" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.8"/>
+    <rect x="2" y="2" width="176" height="18" rx="9" fill="#1877F2"/>
+    <circle cx="24" cy="40" r="11" fill="#1877F2"/>
+    <rect x="42" y="32" width="66" height="6" rx="3" fill="#1E293B"/>
+    <rect x="42" y="42" width="118" height="5" rx="2.5" fill="#94A3B8"/>
+    <rect x="42" y="52" width="90" height="5" rx="2.5" fill="#CBD5E1"/>
+  </svg>`,
+
+  traffic_ads: `<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="72" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.8"/>
+    <rect x="14" y="12" width="54" height="14" rx="7" fill="#F59E0B"/>
+    <rect x="24" y="17" width="34" height="4" rx="2" fill="#FFFFFF"/>
+    <rect x="14" y="32" width="96" height="30" rx="6" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.4"/>
+    <path d="M124 34L154 20V56L124 44V34Z" fill="#D97706"/>
+    <rect x="118" y="34" width="8" height="10" rx="2" fill="#92400E"/>
+  </svg>`,
+
+  traffic_tiktok: `<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="72" rx="9" fill="#0F172A" stroke="#FB7185" stroke-width="1.8"/>
+    <rect x="64" y="8" width="52" height="60" rx="8" fill="#1E293B" stroke="#38BDF8" stroke-width="1.5"/>
+    <polygon points="84,30 100,38 84,46" fill="#FB7185"/>
+    <circle cx="132" cy="24" r="5" fill="#FB7185"/><circle cx="132" cy="39" r="5" fill="#38BDF8"/><circle cx="132" cy="54" r="5" fill="#FFFFFF"/>
+  </svg>`,
+
+  traffic_youtube: `<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="72" rx="9" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1.8"/>
+    <rect x="16" y="10" width="148" height="44" rx="8" fill="#0F172A"/>
+    <rect x="74" y="21" width="32" height="22" rx="6" fill="#EF4444"/>
+    <polygon points="87,27 96,32 87,37" fill="#FFFFFF"/>
+    <rect x="16" y="60" width="92" height="6" rx="3" fill="#334155"/>
+    <rect x="122" y="59" width="42" height="8" rx="4" fill="#EF4444"/>
+  </svg>`,
+
+  traffic_ig: `<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="72" rx="9" fill="#FDF2F8" stroke="#F472B6" stroke-width="1.8"/>
+    <circle cx="30" cy="18" r="8" stroke="#EC4899" stroke-width="2" fill="#FCE7F3"/>
+    <circle cx="54" cy="18" r="8" stroke="#F59E0B" stroke-width="2" fill="#FEF3C7"/>
+    <circle cx="78" cy="18" r="8" stroke="#8B5CF6" stroke-width="2" fill="#EDE9FE"/>
+    <rect x="16" y="32" width="46" height="34" rx="6" fill="#FBCFE8"/>
+    <rect x="67" y="32" width="46" height="34" rx="6" fill="#DDD6FE"/>
+    <rect x="118" y="32" width="46" height="34" rx="6" fill="#FDE68A"/>
+  </svg>`,
+
+  traffic_threads: `<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="72" rx="9" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+    <circle cx="26" cy="22" r="8" fill="#0F172A"/>
+    <line x1="26" y1="32" x2="26" y2="54" stroke="#94A3B8" stroke-width="2"/>
+    <circle cx="26" cy="58" r="5" fill="#64748B"/>
+    <rect x="44" y="16" width="116" height="7" rx="3.5" fill="#0F172A"/>
+    <rect x="44" y="28" width="96" height="5.5" rx="2.7" fill="#64748B"/>
+    <rect x="44" y="42" width="112" height="5.5" rx="2.7" fill="#94A3B8"/>
+    <rect x="44" y="54" width="70" height="5.5" rx="2.7" fill="#CBD5E1"/>
+  </svg>`,
+
+  traffic_zalo: `<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="72" rx="9" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.8"/>
+    <rect x="16" y="14" width="94" height="18" rx="9" fill="#0068FF"/>
+    <rect x="26" y="21" width="66" height="4.5" rx="2.2" fill="#FFFFFF"/>
+    <rect x="70" y="39" width="94" height="20" rx="10" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1.5"/>
+    <rect x="82" y="47" width="66" height="4.5" rx="2.2" fill="#1E40AF"/>
+  </svg>`,
+
+  traffic_search: `<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="72" rx="9" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.8"/>
+    <rect x="18" y="14" width="144" height="18" rx="9" fill="#FFFFFF" stroke="#22C55E" stroke-width="1.6"/>
+    <circle cx="31" cy="23" r="4" stroke="#16A34A" stroke-width="1.8"/>
+    <rect x="42" y="21" width="76" height="4.5" rx="2.2" fill="#64748B"/>
+    <rect x="22" y="41" width="106" height="6" rx="3" fill="#0284C7"/>
+    <rect x="22" y="51" width="132" height="4.5" rx="2.2" fill="#94A3B8"/>
+    <rect x="22" y="60" width="90" height="4.5" rx="2.2" fill="#CBD5E1"/>
+  </svg>`,
+
+  traffic_email: `<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="72" rx="9" fill="#FAF5FF" stroke="#C084FC" stroke-width="1.8"/>
+    <rect x="34" y="14" width="112" height="48" rx="8" fill="#FFFFFF" stroke="#9333EA" stroke-width="1.8"/>
+    <path d="M36 18L90 46L144 18" stroke="#9333EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+
+  traffic_podcast: `<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="72" rx="9" fill="#FFFBEB" stroke="#FBBF24" stroke-width="1.8"/>
+    <rect x="42" y="28" width="6" height="20" rx="3" fill="#F59E0B"/>
+    <rect x="56" y="18" width="6" height="40" rx="3" fill="#D97706"/>
+    <rect x="70" y="24" width="6" height="28" rx="3" fill="#F59E0B"/>
+    <rect x="84" y="14" width="12" height="32" rx="6" fill="#0F172A"/>
+    <path d="M78 38A12 12 0 0 0 102 38M90 50V58" stroke="#0F172A" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="108" y="24" width="6" height="28" rx="3" fill="#F59E0B"/>
+    <rect x="122" y="18" width="6" height="40" rx="3" fill="#D97706"/>
+    <rect x="136" y="28" width="6" height="20" rx="3" fill="#F59E0B"/>
+  </svg>`,
+
+  traffic_web: `<svg viewBox="0 0 180 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="176" height="72" rx="9" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="1.8"/>
+    <circle cx="46" cy="38" r="20" stroke="#0284C7" stroke-width="2"/>
+    <ellipse cx="46" cy="38" rx="9" ry="20" stroke="#0284C7" stroke-width="1.6"/>
+    <line x1="26" y1="38" x2="66" y2="38" stroke="#0284C7" stroke-width="1.6"/>
+    <rect x="80" y="20" width="80" height="7" rx="3.5" fill="#0F172A"/>
+    <rect x="80" y="34" width="72" height="5.5" rx="2.7" fill="#64748B"/>
+    <rect x="80" y="46" width="56" height="5.5" rx="2.7" fill="#94A3B8"/>
+  </svg>`,
 };
 
 export const SOCIAL_ICONS = {
@@ -1061,14 +1233,15 @@ export const PALETTE_ITEMS = {
       label: 'Chốt đơn / Offer Chính',
       desc: 'Nhập Giá bán & Giá vốn',
       icon: '₫',
-      bg: 'rgba(34,197,94,0.22)',
-      fg: '#4ade80',
+      bg: 'rgba(34,197,94,0.14)',
+      fg: '#16a34a',
       node: {
         kind: 'funnel',
+        pageVisual: 'offer_main',
         simRole: 'offer',
         color: 'green',
         w: 285,
-        h: 136,
+        h: 225,
         badge: 'OFFER • CHỐT ĐƠN',
         title: 'Offer Chính',
         body: '',
@@ -1079,15 +1252,16 @@ export const PALETTE_ITEMS = {
       label: 'Order Bump (Mua kèm)',
       desc: 'Ô tick thêm sản phẩm nhỏ tại Checkout',
       icon: '+1',
-      bg: 'rgba(56,189,248,0.22)',
-      fg: '#38bdf8',
+      bg: 'rgba(56,189,248,0.14)',
+      fg: '#0284c7',
       node: {
         kind: 'funnel',
+        pageVisual: 'offer_bump',
         simRole: 'offer',
         isUpsell: true,
         color: 'cyan',
         w: 285,
-        h: 136,
+        h: 225,
         badge: 'ORDER BUMP',
         title: 'Order Bump',
         body: '',
@@ -1098,15 +1272,16 @@ export const PALETTE_ITEMS = {
       label: 'Upsell / Gói VIP',
       desc: 'Sản phẩm bán thêm sau mua',
       icon: '+₫',
-      bg: 'rgba(245,158,11,0.22)',
-      fg: '#fbbf24',
+      bg: 'rgba(245,158,11,0.14)',
+      fg: '#d97706',
       node: {
         kind: 'funnel',
+        pageVisual: 'offer_upsell',
         simRole: 'offer',
         isUpsell: true,
         color: 'amber',
         w: 285,
-        h: 136,
+        h: 225,
         badge: 'UPSELL • LTV',
         title: 'Upsell / VIP',
         body: '',
@@ -1117,15 +1292,16 @@ export const PALETTE_ITEMS = {
       label: 'Downsell (Gói nhẹ hơn)',
       desc: 'Gói nhỏ hơn khi khách từ chối gói chính',
       icon: '↓₫',
-      bg: 'rgba(244,63,94,0.22)',
-      fg: '#fb7185',
+      bg: 'rgba(244,63,94,0.14)',
+      fg: '#e11d48',
       node: {
         kind: 'funnel',
+        pageVisual: 'offer_downsell',
         simRole: 'offer',
         isUpsell: true,
         color: 'pink',
         w: 285,
-        h: 136,
+        h: 225,
         badge: 'DOWNSELL',
         title: 'Downsell',
         body: '',
@@ -1136,15 +1312,16 @@ export const PALETTE_ITEMS = {
       label: 'Sản phẩm Phễu (Tripwire)',
       desc: 'Sản phẩm đầu phễu bù tiền Ads',
       icon: '★',
-      bg: 'rgba(56,189,248,0.22)',
-      fg: '#38bdf8',
+      bg: 'rgba(56,189,248,0.14)',
+      fg: '#0284c7',
       node: {
         kind: 'funnel',
+        pageVisual: 'offer_tripwire',
         simRole: 'offer',
         isUpsell: true,
         color: 'cyan',
         w: 285,
-        h: 136,
+        h: 225,
         badge: 'TRIPWIRE',
         title: 'Sản phẩm Phễu',
         body: '',
@@ -1155,15 +1332,16 @@ export const PALETTE_ITEMS = {
       label: 'Subscription / Hội viên',
       desc: 'Thu phí định kỳ hàng tháng / năm',
       icon: '↻',
-      bg: 'rgba(168,85,247,0.22)',
-      fg: '#c084fc',
+      bg: 'rgba(168,85,247,0.14)',
+      fg: '#7c3aed',
       node: {
         kind: 'funnel',
+        pageVisual: 'offer_sub',
         simRole: 'offer',
         isUpsell: true,
         color: 'violet',
         w: 285,
-        h: 136,
+        h: 225,
         badge: 'SUBSCRIPTION',
         title: 'Gói Hội viên',
         body: '',
@@ -1174,14 +1352,15 @@ export const PALETTE_ITEMS = {
       label: 'High-Ticket 1:1 / Coaching',
       desc: 'Gói đồng hành giá trị cao',
       icon: '💎',
-      bg: 'rgba(34,197,94,0.22)',
-      fg: '#4ade80',
+      bg: 'rgba(34,197,94,0.14)',
+      fg: '#16a34a',
       node: {
         kind: 'funnel',
+        pageVisual: 'offer_highticket',
         simRole: 'offer',
         color: 'green',
         w: 285,
-        h: 136,
+        h: 225,
         badge: 'HIGH-TICKET',
         title: 'Coaching 1:1',
         body: '',
