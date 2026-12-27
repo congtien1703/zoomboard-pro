@@ -103,8 +103,18 @@ const clone = (obj) => JSON.parse(JSON.stringify(obj));
 // SECURITY HELPERS (XSS & PROTOTYPE-POLLUTION GUARDS)
 // =========================================================
 const VALID_HEX = /^#[0-9a-fA-F]{3,8}$/;
-const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video']);
+const VALID_NODE_KINDS = new Set(['white', 'funnel', 'social', 'pyramid', 'shape', 'text', 'image', 'video', 'table']);
 const ALLOWED_HTML_TAGS = new Set(['B', 'I', 'U', 'S', 'STRONG', 'EM', 'BR', 'DIV', 'P', 'UL', 'OL', 'LI', 'SPAN', 'FONT']);
+
+function getContrastText(hex) {
+  const safe = sanitizeColor(hex, '#ffffff').slice(1);
+  const full = safe.length === 3 ? safe.split('').map((c) => c + c).join('') : safe.slice(0, 6);
+  const r = parseInt(full.slice(0, 2), 16) || 255;
+  const g = parseInt(full.slice(2, 4), 16) || 255;
+  const b = parseInt(full.slice(4, 6), 16) || 255;
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum < 0.54 ? '#ffffff' : '#0f172a';
+}
 
 let extraFontsLoaded = false;
 function ensureExtraFontsLoaded() {
@@ -798,6 +808,182 @@ function createNodeElement(node) {
       stageBox.appendChild(dz);
     }
     el.appendChild(stageBox);
+  } else if (node.kind === 'table') {
+    if (!node.table || typeof node.table !== 'object') {
+      node.table = { rows: 3, cols: 3, headerBg: '#0f172a', rowHeaderBg: '#f1f5f9', zebraBg: '#f8fafc', cells: [], cellColors: {} };
+    }
+    const tbl = node.table;
+    tbl.rows = Math.min(12, Math.max(1, Number(tbl.rows) || 3));
+    tbl.cols = Math.min(10, Math.max(1, Number(tbl.cols) || 3));
+    tbl.headerBg = sanitizeColor(tbl.headerBg, '#0f172a');
+    tbl.rowHeaderBg = sanitizeColor(tbl.rowHeaderBg, '#f1f5f9');
+    tbl.zebraBg = sanitizeColor(tbl.zebraBg, '#f8fafc');
+    if (!tbl.cellColors || typeof tbl.cellColors !== 'object') tbl.cellColors = {};
+    if (!Array.isArray(tbl.cells)) tbl.cells = [];
+    while (tbl.cells.length < tbl.rows) tbl.cells.push(Array(tbl.cols).fill(''));
+    tbl.cells.length = tbl.rows;
+    for (let r = 0; r < tbl.rows; r++) {
+      if (!Array.isArray(tbl.cells[r])) tbl.cells[r] = [];
+      while (tbl.cells[r].length < tbl.cols) tbl.cells[r].push('');
+      tbl.cells[r].length = tbl.cols;
+    }
+
+    let activeCellKey = null;
+
+    const headBar = document.createElement('div');
+    headBar.className = 'table-head-bar';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'node-title';
+    titleEl.contentEditable = 'false';
+    titleEl.spellcheck = false;
+    titleEl.dataset.field = 'title';
+    titleEl.textContent = node.title || '';
+    headBar.appendChild(titleEl);
+
+    const ctrls = document.createElement('div');
+    ctrls.className = 'table-controls';
+    ctrls.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+    const makeDimInput = (labelText, val, min, max, onChange) => {
+      const lbl = document.createElement('label');
+      lbl.className = 'tbl-dim-lbl';
+      lbl.textContent = labelText;
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = String(min);
+      inp.max = String(max);
+      inp.value = String(val);
+      inp.className = 'tbl-dim-input';
+      inp.addEventListener('change', () => onChange(Math.min(max, Math.max(min, Number(inp.value) || min))));
+      lbl.appendChild(inp);
+      return lbl;
+    };
+
+    const makeColorPill = (labelText, hexVal, titleTip, onInput) => {
+      const lbl = document.createElement('label');
+      lbl.className = 'tbl-color-pill';
+      lbl.title = titleTip;
+      lbl.textContent = labelText;
+      const inp = document.createElement('input');
+      inp.type = 'color';
+      inp.value = sanitizeColor(hexVal, '#ffffff');
+      inp.addEventListener('input', () => onInput(inp.value, false));
+      inp.addEventListener('change', () => onInput(inp.value, true));
+      lbl.appendChild(inp);
+      return { lbl, inp };
+    };
+
+    ctrls.appendChild(makeDimInput('Hàng', tbl.rows, 1, 12, (n) => {
+      tbl.rows = n;
+      renderAll();
+      pushHistory();
+    }));
+    ctrls.appendChild(makeDimInput('Cột', tbl.cols, 1, 10, (n) => {
+      tbl.cols = n;
+      renderAll();
+      pushHistory();
+    }));
+
+    const colHdrPick = makeColorPill('Tiêu đề cột', tbl.headerBg, 'Màu nền hàng tiêu đề cột (hàng 1)', (hex, done) => {
+      tbl.headerBg = hex;
+      paintTableCells();
+      if (done) pushHistory(); else scheduleAutosave();
+    });
+    const rowHdrPick = makeColorPill('Tiêu đề hàng', tbl.rowHeaderBg, 'Màu nền cột tiêu đề hàng (cột 1)', (hex, done) => {
+      tbl.rowHeaderBg = hex;
+      paintTableCells();
+      if (done) pushHistory(); else scheduleAutosave();
+    });
+    const zebraPick = makeColorPill('Xen kẽ', tbl.zebraBg, 'Màu nền song song các dòng dữ liệu chẵn', (hex, done) => {
+      tbl.zebraBg = hex;
+      paintTableCells();
+      if (done) pushHistory(); else scheduleAutosave();
+    });
+    const cellPick = makeColorPill('Ô chọn', '#fef9c3', 'Click chọn 1 ô rồi đổi màu nền riêng cho ô đó', (hex, done) => {
+      if (!activeCellKey) return showToast('Click chọn 1 ô trong bảng trước khi tô màu ô');
+      tbl.cellColors[activeCellKey] = hex;
+      paintTableCells();
+      if (done) pushHistory(); else scheduleAutosave();
+    });
+
+    ctrls.append(colHdrPick.lbl, rowHdrPick.lbl, zebraPick.lbl, cellPick.lbl);
+    headBar.appendChild(ctrls);
+    el.appendChild(headBar);
+
+    const tableEl = document.createElement('table');
+    tableEl.className = 'board-table';
+    const tbody = document.createElement('tbody');
+    const cellDomGrid = [];
+
+    const getCellBg = (r, c) => {
+      const custom = tbl.cellColors[`${r},${c}`];
+      if (custom) return sanitizeColor(custom, '#ffffff');
+      if (r === 0) return tbl.headerBg;
+      if (c === 0) return tbl.rowHeaderBg;
+      return r % 2 === 0 ? tbl.zebraBg : '#ffffff';
+    };
+
+    const paintTableCells = () => {
+      for (let r = 0; r < tbl.rows; r++) {
+        for (let c = 0; c < tbl.cols; c++) {
+          const td = cellDomGrid[r]?.[c];
+          if (!td) continue;
+          const bg = getCellBg(r, c);
+          td.style.background = bg;
+          td.style.color = getContrastText(bg);
+        }
+      }
+    };
+
+    for (let r = 0; r < tbl.rows; r++) {
+      const tr = document.createElement('tr');
+      const rowRefs = [];
+      for (let c = 0; c < tbl.cols; c++) {
+        const cell = document.createElement(r === 0 ? 'th' : 'td');
+        if (r > 0 && c === 0) cell.className = 'row-header-cell';
+        cell.contentEditable = 'false';
+        cell.spellcheck = false;
+        cell.textContent = tbl.cells[r][c] || '';
+        const key = `${r},${c}`;
+
+        cell.addEventListener('click', () => {
+          tableEl.querySelectorAll('.cell-active').forEach((x) => x.classList.remove('cell-active'));
+          cell.classList.add('cell-active');
+          activeCellKey = key;
+          cellPick.inp.value = sanitizeColor(getCellBg(r, c), '#ffffff');
+        });
+        cell.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          selectItem('node', node.id);
+          cell.contentEditable = 'true';
+          el.classList.add('is-editing');
+          cell.focus();
+        });
+        cell.addEventListener('pointerdown', (e) => {
+          if (cell.isContentEditable) e.stopPropagation();
+        });
+        cell.addEventListener('input', () => {
+          tbl.cells[r][c] = cell.innerText;
+          scheduleAutosave();
+        });
+        cell.addEventListener('blur', () => {
+          cell.contentEditable = 'false';
+          el.classList.remove('is-editing');
+          measureAndCacheNodeSize(node, el);
+          updateArrowsForNode(node.id);
+          pushHistory();
+        });
+        tr.appendChild(cell);
+        rowRefs.push(cell);
+      }
+      tbody.appendChild(tr);
+      cellDomGrid.push(rowRefs);
+    }
+
+    tableEl.appendChild(tbody);
+    el.appendChild(tableEl);
+    paintTableCells();
   } else if (node.kind === 'shape') {
     const fillHex = sanitizeColor(node.customBg, '#ffffff');
     const borderHex = sanitizeColor(node.customBorder, ACCENT_HEX[node.color || 'cyan'] || ACCENT_HEX.cyan);
@@ -2960,6 +3146,36 @@ function exportBoardToPng() {
       ctx.textAlign = 'center';
       ctx.fillText('▶ Video nhúng (YouTube / Drive)', n.x + nw / 2, n.y + nh / 2 + 12);
       ctx.textAlign = 'left';
+    } else if (n.kind === 'table' && n.table) {
+      const tbl = n.table;
+      ctx.fillStyle = n.customBg || '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = n.customBorder || hex;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `800 15px ${fontFam}`;
+      ctx.fillText(n.title || 'Bảng dữ liệu', n.x + 12, n.y + 24);
+      const tx = n.x + 12;
+      const ty = n.y + 36;
+      const tw = nw - 24;
+      const th = nh - 48;
+      const cw = tw / Math.max(1, tbl.cols || 1);
+      const rh = th / Math.max(1, tbl.rows || 1);
+      for (let r = 0; r < (tbl.rows || 0); r++) {
+        for (let c = 0; c < (tbl.cols || 0); c++) {
+          const custom = tbl.cellColors?.[`${r},${c}`];
+          const bg = custom || (r === 0 ? tbl.headerBg : c === 0 ? tbl.rowHeaderBg : (r % 2 === 0 ? tbl.zebraBg : '#ffffff'));
+          ctx.fillStyle = bg;
+          ctx.fillRect(tx + c * cw, ty + r * rh, cw, rh);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(tx + c * cw, ty + r * rh, cw, rh);
+          ctx.fillStyle = getContrastText(bg);
+          ctx.font = `${r === 0 ? '800' : c === 0 ? '700' : '500'} 12.5px ${fontFam}`;
+          ctx.fillText(String(tbl.cells?.[r]?.[c] || '').slice(0, 28), tx + c * cw + 7, ty + r * rh + rh / 2 + 4);
+        }
+      }
     } else if (n.kind === 'text') {
       const fs = n.fontSize || 24;
       if (n.highlightText) {
