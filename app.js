@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PALETTE_ITEMS } from './templates.js?v=20261227c';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227c';
+import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227d';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227d';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -1163,11 +1163,29 @@ function createNodeElement(node) {
     else bodyEl.textContent = node.body || '';
   } else if (node.kind === 'funnel') {
     const isOffer = node.simRole === 'offer';
+    const inferVisual = () => {
+      if (node.pageVisual && PAGE_WIREFRAMES[node.pageVisual]) return node.pageVisual;
+      if (isOffer) return '';
+      const b = String(node.badge || '').toUpperCase();
+      if (b.includes('OPT-IN')) return 'optin';
+      if (b.includes('QUIZ')) return 'quiz';
+      if (b.includes('SALES')) return 'sales';
+      if (b.includes('VSL')) return 'vsl';
+      if (b.includes('BOOKING')) return 'booking';
+      if (b.includes('NURTURE')) return 'nurture';
+      if (b.includes('ZOOM') || b.includes('EVENT')) return 'webinar';
+      if (b.includes('COMMUNITY')) return 'community';
+      if (b.includes('THANK')) return 'thankyou';
+      return '';
+    };
+    const visualKey = inferVisual();
+    const visualHtml = visualKey ? `<div class="funnel-visual">${PAGE_WIREFRAMES[visualKey]}</div>` : '';
     el.innerHTML = `
       <div class="funnel-head">
         <span class="funnel-badge" contenteditable="false" spellcheck="false" data-field="badge"></span>
         <span class="funnel-live-pill" data-live-pill></span>
       </div>
+      ${visualHtml}
       <div class="node-title" contenteditable="false" spellcheck="false" data-field="title"></div>
       <div class="node-body" contenteditable="false" spellcheck="false" data-field="body"></div>
       ${
@@ -2997,9 +3015,12 @@ function renderPalette() {
     const card = document.createElement('div');
     card.className = 'palette-item';
     card.draggable = true;
-    const iconHtml = item.iconSvg && SOCIAL_ICONS[item.iconSvg] ? SOCIAL_ICONS[item.iconSvg] : item.icon;
+    const isWireframe = Boolean(item.node?.pageVisual && PAGE_WIREFRAMES[item.node.pageVisual]);
+    const iconHtml = isWireframe
+      ? PAGE_WIREFRAMES[item.node.pageVisual]
+      : (item.iconSvg && SOCIAL_ICONS[item.iconSvg] ? SOCIAL_ICONS[item.iconSvg] : item.icon);
     card.innerHTML = `
-      <div class="pi-icon" style="background:${item.bg};color:${item.fg}">${iconHtml}</div>
+      <div class="pi-icon${isWireframe ? ' pi-wireframe' : ''}" style="background:${item.bg};color:${item.fg}">${iconHtml}</div>
       <div class="pi-meta">
         <span class="pi-title">${item.label}</span>
         <span class="pi-desc">${item.desc}</span>
@@ -3806,7 +3827,24 @@ function exportBoardToPng() {
           ctx.fillText(stat, n.x + nw - 14, cy);
           ctx.textAlign = 'left';
         }
-        cy += 22;
+        cy += 18;
+        if (n.pageVisual) {
+          const vx = n.x + 14;
+          const vw = nw - 28;
+          const vh = Math.round(vw * 0.52);
+          drawRoundRect(ctx, vx, cy, vw, vh, 8);
+          ctx.fillStyle = n.pageVisual === 'webinar' ? '#0f172a' : '#f1f5f9';
+          ctx.fill();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.fillStyle = n.customBorder || hex;
+          drawRoundRect(ctx, vx + vw * 0.22, cy + vh * 0.68, vw * 0.56, Math.max(10, vh * 0.18), 5);
+          ctx.fill();
+          cy += vh + 22;
+        } else {
+          cy += 4;
+        }
       }
       ctx.fillStyle = isNeon ? '#f8fafc' : '#0f172a';
       ctx.font = `800 15px ${fontFam}`;
