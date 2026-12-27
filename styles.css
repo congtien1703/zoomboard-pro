@@ -911,6 +911,126 @@ body.dragging .node-video iframe {
   pointer-events: none;
 }
 
+/* 8. INTERACTIVE DATA TABLE NODE */
+.node-table {
+  background: #ffffff;
+  color: #0f172a;
+  border: 2px solid var(--accent);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.table-head-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.table-head-bar .node-title {
+  color: #0f172a;
+  font-size: 15.5px;
+  min-width: 110px;
+}
+
+.table-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.node-table:hover .table-controls,
+.node-table.selected .table-controls,
+.node-table.is-editing .table-controls {
+  opacity: 1;
+}
+
+.tbl-dim-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.tbl-dim-input {
+  width: 34px;
+  border: none;
+  background: transparent;
+  color: #0f172a;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.tbl-color-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #334155;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tbl-color-pill input[type="color"] {
+  width: 16px;
+  height: 16px;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.board-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.board-table th,
+.board-table td {
+  border: 1px solid #cbd5e1;
+  padding: 7px 9px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  vertical-align: middle;
+  word-break: break-word;
+  outline: none;
+}
+
+.board-table th {
+  font-weight: 800;
+  text-align: center;
+}
+
+.board-table td.row-header-cell {
+  font-weight: 700;
+}
+
+.board-table td.cell-active,
+.board-table th.cell-active {
+  box-shadow: inset 0 0 0 2px #38bdf8;
+}
+
 /* MULTI-SELECT MARQUEE BOX */
 .marquee-box {
   position: fixed;
