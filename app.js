@@ -1,5 +1,5 @@
-import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227d';
-import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227d';
+import { ACCENT_HEX, SOCIAL_ICONS, PAGE_WIREFRAMES, PALETTE_ITEMS } from './templates.js?v=20261227e';
+import { runFunnelSimulation, parseSmartNumber, formatNumber, formatMoney } from './simulator.js?v=20261227e';
 
 // =========================================================
 // CLIENT-ONLY LOCAL SESSION (100% BROWSER STORAGE, ZERO SERVER)
@@ -539,6 +539,29 @@ const ARROW_COLOR_CYCLE = ['cyan', 'amber', 'pink', 'green', 'violet'];
 function getPairedSecondColor(firstColor) {
   const idx = ARROW_COLOR_CYCLE.indexOf(firstColor);
   return ARROW_COLOR_CYCLE[(idx >= 0 ? idx + 1 : 1) % ARROW_COLOR_CYCLE.length];
+}
+
+function ensureArrowMarker(hex) {
+  const safeHex = sanitizeColor(hex, '#38bdf8');
+  const id = `arrow-hex-${safeHex.slice(1).toLowerCase()}`;
+  const svg = arrowsGroup.closest('svg');
+  const defs = svg?.querySelector('defs');
+  if (defs && !defs.querySelector(`#${id}`)) {
+    const marker = document.createElementNS('http://www.w3.org/2000/svg', 'marker');
+    marker.setAttribute('id', id);
+    marker.setAttribute('viewBox', '0 0 10 10');
+    marker.setAttribute('refX', '8');
+    marker.setAttribute('refY', '5');
+    marker.setAttribute('markerWidth', '7');
+    marker.setAttribute('markerHeight', '7');
+    marker.setAttribute('orient', 'auto-start-reverse');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M 0 1 L 10 5 L 0 9 z');
+    path.setAttribute('fill', safeHex);
+    marker.appendChild(path);
+    defs.appendChild(marker);
+  }
+  return `url(#${id})`;
 }
 
 function applyNodeVisualStyles(node, el) {
@@ -1165,8 +1188,16 @@ function createNodeElement(node) {
     const isOffer = node.simRole === 'offer';
     const inferVisual = () => {
       if (node.pageVisual && PAGE_WIREFRAMES[node.pageVisual]) return node.pageVisual;
-      if (isOffer) return '';
       const b = String(node.badge || '').toUpperCase();
+      if (isOffer) {
+        if (b.includes('BUMP')) return 'offer_bump';
+        if (b.includes('UPSELL')) return 'offer_upsell';
+        if (b.includes('DOWNSELL')) return 'offer_downsell';
+        if (b.includes('TRIPWIRE')) return 'offer_tripwire';
+        if (b.includes('SUB')) return 'offer_sub';
+        if (b.includes('HIGH-TICKET')) return 'offer_highticket';
+        return 'offer_main';
+      }
       if (b.includes('OPT-IN')) return 'optin';
       if (b.includes('QUIZ')) return 'quiz';
       if (b.includes('SALES')) return 'sales';
@@ -1214,7 +1245,26 @@ function createNodeElement(node) {
     }
   } else if (node.kind === 'social') {
     const iconSvg = SOCIAL_ICONS[node.socialKey] || SOCIAL_ICONS.web;
+    const socialVisualMap = {
+      facebook: 'traffic_fb',
+      fb_page: 'traffic_fb',
+      fb_group: 'traffic_fb',
+      ads: 'traffic_ads',
+      tiktok: 'traffic_tiktok',
+      youtube: 'traffic_youtube',
+      instagram: 'traffic_ig',
+      threads: 'traffic_threads',
+      zalo: 'traffic_zalo',
+      zalo_group: 'traffic_zalo',
+      search: 'traffic_search',
+      email: 'traffic_email',
+      podcast: 'traffic_podcast',
+      web: 'traffic_web',
+    };
+    const tVisKey = socialVisualMap[node.socialKey] || 'traffic_web';
+    const tVisHtml = PAGE_WIREFRAMES[tVisKey] ? `<div class="funnel-visual">${PAGE_WIREFRAMES[tVisKey]}</div>` : '';
     el.innerHTML = `
+      ${tVisHtml}
       <div class="social-top">
         <div class="social-icon-box">${iconSvg}</div>
         <div class="social-content">
@@ -1809,12 +1859,15 @@ function updateContextBar() {
   if (isArrow) {
     const curArr = state.arrows.find((a) => a.id === selected.id);
     $('ctxBiDirToggle').textContent = curArr?.bidirectional ? '→ 1 chiều' : '↔ 2 chiều';
+    if (curArr) {
+      $('ctxBorderPicker').value = sanitizeColor(curArr.customColor, ACCENT_HEX[curArr.color || 'cyan'] || '#38bdf8');
+    }
   }
   $('ctxDuplicate').classList.toggle('hidden', isArrow || isStroke);
   $('ctxBgGroup').classList.toggle('hidden', isArrow || isStroke);
   $('ctxBgSep').classList.toggle('hidden', isArrow || isStroke);
   $('ctxColors').classList.toggle('hidden', isStroke);
-  $('ctxBorderPicker').closest('.color-wheel-wrap')?.classList.toggle('hidden', isArrow || isStroke);
+  $('ctxBorderPicker').closest('.color-wheel-wrap')?.classList.toggle('hidden', isStroke);
   $('ctxAlignGroup').classList.toggle('hidden', !multi || isStroke);
 
   const primaryNode = !isArrow && !isStroke && selected?.id ? nodeDataMap.get(selected.id) : null;
@@ -2277,7 +2330,9 @@ function renderArrows() {
     const p2 = getPortPoint(toNode, arrow.toPort || 'left');
     const baseLane = laneOffsets.get(arrow.id) || 0;
     const colorKey = arrow.color || 'cyan';
-    const hex = ACCENT_HEX[colorKey] || ACCENT_HEX.cyan;
+    const hex = arrow.customColor
+      ? sanitizeColor(arrow.customColor, ACCENT_HEX[colorKey] || ACCENT_HEX.cyan)
+      : (ACCENT_HEX[colorKey] || ACCENT_HEX.cyan);
     const isSel = selected?.type === 'arrow' && selected.id === arrow.id;
 
     // Bidirectional renders 2 parallel rows in 2 distinct colors!
@@ -2299,7 +2354,7 @@ function renderArrows() {
     base.setAttribute('class', `arrow-path${isSel ? ' arrow-selected' : ''}`);
     base.setAttribute('stroke', hex);
     base.setAttribute('stroke-opacity', arrow.animated ? '0.42' : '0.95');
-    base.setAttribute('marker-end', `url(#arrow-${colorKey})`);
+    base.setAttribute('marker-end', ensureArrowMarker(hex));
     svgFrag.appendChild(base);
 
     let flow = null;
@@ -3490,7 +3545,9 @@ function exportBoardToPng() {
     const p2 = getPortPoint(tn, arrow.toPort || 'left');
     const baseLane = laneOffsets.get(arrow.id) || 0;
     const colorKey = arrow.color || 'cyan';
-    const hex = ACCENT_HEX[colorKey] || ACCENT_HEX.cyan;
+    const hex = arrow.customColor
+      ? sanitizeColor(arrow.customColor, ACCENT_HEX[colorKey] || ACCENT_HEX.cyan)
+      : (ACCENT_HEX[colorKey] || ACCENT_HEX.cyan);
 
     const lane1 = arrow.bidirectional ? baseLane - 9 : baseLane;
     let mid = drawExportCurve(p1, arrow.fromPort || 'right', p2, arrow.toPort || 'left', lane1, hex);
@@ -4126,7 +4183,9 @@ function bindEvents() {
         const a = state.arrows.find((x) => x.id === selected.id);
         if (a) {
           a.color = color;
+          a.customColor = '';
           a.color2 = getPairedSecondColor(color);
+          $('ctxBorderPicker').value = ACCENT_HEX[color] || '#38bdf8';
           renderArrows();
           pushHistory();
         }
@@ -4145,6 +4204,15 @@ function bindEvents() {
   });
 
   $('ctxBorderPicker').addEventListener('input', (e) => {
+    if (selected?.type === 'arrow') {
+      const a = state.arrows.find((x) => x.id === selected.id);
+      if (a) {
+        a.customColor = e.target.value;
+        renderArrows();
+        scheduleAutosave();
+      }
+      return;
+    }
     const targets = getTargetNodes();
     if (!targets.length) return;
     targets.forEach((n) => {
@@ -4368,10 +4436,15 @@ function bindEvents() {
       const arrow = state.arrows.find((a) => a.id === arrowId);
       if (!arrow) return;
       selectItem('arrow', arrowId);
+      const curArrHex = sanitizeColor(arrow.customColor, ACCENT_HEX[arrow.color || 'cyan'] || '#38bdf8');
       openCtxMenu(
         e.clientX,
         e.clientY,
         `${buildColorRowHtml()}
+         <div class="ctx-menu-colors">
+           <span>Tùy chọn màu</span>
+           <input type="color" id="ctxMenuArrowColor" value="${curArrHex}" style="width:28px;height:22px;border:none;background:transparent;cursor:pointer;" />
+         </div>
          <div class="ctx-menu-sep"></div>
          <button class="ctx-menu-item" data-act="bidir"><span>${arrow.bidirectional ? '→ Đổi thành mũi tên 1 chiều' : '↔ Đổi thành mũi tên 2 chiều'}</span></button>
          <button class="ctx-menu-item" data-act="flow"><span>${arrow.animated ? 'Tắt' : 'Bật'} hiệu ứng dòng chảy</span></button>
@@ -4380,11 +4453,22 @@ function bindEvents() {
           ctxMenu.querySelectorAll('.swatch[data-c]').forEach((sw) => {
             sw.addEventListener('click', () => {
               arrow.color = sw.dataset.c;
+              arrow.customColor = '';
               arrow.color2 = getPairedSecondColor(sw.dataset.c);
               renderArrows();
+              updateContextBar();
               pushHistory();
               closeCtxMenu();
             });
+          });
+          ctxMenu.querySelector('#ctxMenuArrowColor')?.addEventListener('input', (ev) => {
+            arrow.customColor = ev.target.value;
+            renderArrows();
+            updateContextBar();
+            scheduleAutosave();
+          });
+          ctxMenu.querySelector('#ctxMenuArrowColor')?.addEventListener('change', () => {
+            pushHistory();
           });
           ctxMenu.querySelector('[data-act="bidir"]')?.addEventListener('click', () => {
             arrow.bidirectional = !arrow.bidirectional;
