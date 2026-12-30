@@ -1,97 +1,135 @@
-# ZoomBoard Pro
+<div align="center">
 
-Bảng giảng dạy tương tác vô hạn tối ưu cho chia sẻ màn hình **Zoom**, kết hợp **mô phỏng chỉ số Funnel kiểu Funnelytics**, **sơ đồ tư duy (Tam giác 3 góc, Hình khối, Sticky)**, **bút vẽ tự do** và **tia Laser chỉ điểm** — chạy 100% trên trình duyệt, không cần backend.
+# ⚡ ZoomBoard Pro
 
-**Truy cập trực tiếp:** [https://thewholeai.com/zoomboardpro](https://thewholeai.com/zoomboardpro)
+**Bảng trắng vô hạn 60fps dành riêng cho giảng dạy Marketing, vẽ Phễu bán hàng, Mindmap & Sơ đồ tổ chức trực tiếp trên Zoom**
 
----
+[![Live Demo](https://img.shields.io/badge/🚀_Trải_nghiệm_Live-thewholeai.com%2Fzoomboardpro-0284c7?style=for-the-badge)](https://thewholeai.com/zoomboardpro)
+[![License: MIT](https://img.shields.io/badge/License-MIT-16a34a?style=for-the-badge)](./LICENSE)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0_Vanilla_JS-7c3aed?style=for-the-badge)](#-kiến-trúc--hiệu-suất)
+[![100% Local-First](https://img.shields.io/badge/Privacy-100%25_Local_Browser-0f172a?style=for-the-badge)](#-quyền-riêng-tư--bảo-mật)
 
-## Tính năng nổi bật
+[🌐 Mở ứng dụng ngay](https://thewholeai.com/zoomboardpro) · [✨ Tính năng nổi bật](#-tính-năng-nổi-bật) · [⌨️ Phím tắt Zoom](#-phím-tắt-giảng-bài-nhanh-trên-zoom) · [💻 Chạy trên máy cục bộ](#-chạy-trên-máy-cục-bộ) · [🤝 Đóng góp](./CONTRIBUTING.md)
 
-### 1. Bảng vô hạn 60fps & Phóng to sắc nét
-- **Infinite Canvas 4 chiều** kèm lưới chấm tự co giãn mượt theo thao tác kéo/phóng.
-- Phóng to lên đến **250%** giữ nguyên độ nét vector cho chữ tiếng Việt, hình khối SVG và mũi tên.
-- **Đường gióng tự động hút (Smart Snap Guides)** theo tâm ngang, tâm dọc và mép khối khi kéo thả.
-- **2 chế độ giao diện 1 chạm (`D`):** **Nền tối Neon** (nổi bật trên Zoom) và **Bảng trắng (Whiteboard)**.
-
-### 2. Bộ thành phần giảng dạy trực quan
-- **Ô trắng & Chữ tự do (`W` / `X`):**
-  - Chữ tự do không khung + **Chữ nền dạ quang** (đổi màu vệt dạ quang tùy ý).
-  - Ô trắng viết chữ, hỗ trợ định dạng đầy đủ: **6 phông chữ tiếng Việt** (`Be Vietnam Pro`, `Lexend`, `Montserrat`, `Merriweather`, `Patrick Hand`, `JetBrains Mono`), cỡ chữ tùy chỉnh (`10–96px`), In đậm, In nghiêng, Gạch chân, Gạch ngang, Chấm đầu dòng, Danh sách số, Căn lề và Bảng màu tự chọn (`Chữ`, `Nền`, `Viền`, `Không màu`).
-- **3 loại thẻ Sticky trống:** `Kiến thức`, `Câu hỏi`, `Bài tập` — đổi màu nền & viền độc lập.
-- **6 hình khối SVG:** Vuông, Chữ nhật, Tròn, Thoi, Ngôi sao, và **Tam giác 3 góc**:
-  - 3 ô chữ đặt ngoài 3 đỉnh tam giác, **tự động đồng bộ màu theo từng dòng** (nhấn `Enter` xuống dòng mới tự đổi màu đồng bộ ở cả 3 góc).
-  - Nối mũi tên trực tiếp giữa 3 đỉnh tam giác; mũi tên **2 chiều (`↔`)** tự tách thành **2 hàng song song 2 màu** riêng biệt.
-- **15 kênh Traffic có icon chuẩn:** Facebook (Profile, Fanpage, Group, Meta Ads), TikTok (Organic, Ads), YouTube (Video dài, Shorts), Instagram, Threads, Zalo (Profile, Nhóm, OA), Google Ads/SEO, Email.
-- **Pages & Offer:** Opt-in/Lead Magnet, Landing/Sales Page, Chăm sóc Zalo/Email, Webinar Zoom, Phễu 3 tầng (`TOFU–MOFU–BOFU`), Offer chính, Upsell VIP, Tripwire.
-
-### 3. Mô phỏng chỉ số Funnel trực tiếp (Funnelytics Simulator)
-- Nhập trực tiếp **Traffic**, **Chi phí Ads**, **Giá bán**, **Giá vốn** trên từng thẻ và **tỷ lệ chuyển đổi (`CR %`)** ngay trên từng mũi tên.
-- Thanh KPI tổng hợp tự nhảy theo thời gian thực: `Traffic` · `Đơn hàng` · `Chi phí Ads` · `Doanh thu` · `Lợi nhuận` · `CPA` · `ROAS` · `ROI` (hỗ trợ đổi **VNĐ / USD**).
-- **So sánh Kịch bản A/B (`So A/B`):** Khóa chỉ số gốc (Kịch bản A), sửa thông số để hiển thị ngay mức chênh lệch xanh/đỏ (`+Doanh thu`, `+Lợi nhuận`, `-CPA`).
-
-### 4. Công cụ dạy học chuyên dụng cho Zoom
-- **Ẩn thanh công cụ (`T`):** Màn hình Zoom sạch tuyệt đối, chỉ giữ thanh mini mờ góc phải (`Laser | Bút | Chọn | Hiện tab`).
-- **Tia Laser chỉ điểm (`L`):** Vẽ vệt laser đỏ tự mờ dần sau nửa giây.
-- **Bút vẽ tự do (`P`) & Dạ quang (`H`):** Vẽ trực tiếp lên sơ đồ, xóa nét bút riêng không ảnh hưởng các khối.
-- **Che / Lật đáp án:** Chọn **Che từng dòng** (lật từng ý một khi giảng) hoặc **Che hết** (lật toàn bộ 1 chạm).
-- **Quét chọn nhiều khối & Căn hàng:** Quét chuột hoặc `Shift + Click` để kéo chung, đổi màu chung, căn trái/trên/giữa dọc/giữa ngang và giãn đều khoảng cách.
-- **Dán ảnh trực tiếp (`Ctrl/Cmd + V`):** Dán ảnh chụp màn hình từ clipboard thẳng lên bảng.
-- **Đồng hồ đếm ngược bài tập (`C`):** Hẹn giờ `3p / 5p / 10p` hoặc tùy chỉnh kèm chuông báo hết giờ.
-
-### 5. Riêng tư tuyệt đối & Sao lưu dự án
-- **100% lưu cục bộ trên trình duyệt (`localStorage`):** Mỗi người dùng tự khởi tạo phiên riêng biệt (`zbp_client_id`), không gửi dữ liệu lên server.
-- **Sao lưu & khôi phục:** Nút **`Xuất`** / **`Nhập`** tệp `.JSON`, quản lý nhiều bài giảng trong **`Dự án`**, và xuất ảnh **`PNG 2x`** sắc nét gửi học viên sau buổi học.
+</div>
 
 ---
 
-## Phím tắt nhanh
+## 🎯 ZoomBoard Pro là gì?
+
+**ZoomBoard Pro** là công cụ bảng trắng tương tác vô hạn (*infinite whiteboard*) được thiết kế tối ưu cho **giảng viên, chuyên gia Marketing, Coach và Trainer** chia sẻ màn hình trực tiếp trên **Zoom / Google Meet**.
+
+Khác với các công cụ nặng nề phải đăng ký tài khoản và tải chậm, ZoomBoard Pro viết hoàn toàn bằng **HTML5 / CSS3 / Vanilla ES Modules (0 thư viện ngoài)**, đạt **60fps mượt mà**, tích hợp sẵn hệ thống **vẽ Phễu Marketing chuẩn Funnelytics**, **Mindmap đa màu**, **Cây phân nhánh tổ chức**, **Content Waterfall** và **mô phỏng chỉ số Traffic / CPA / ROAS / ROI theo thời gian thực**.
+
+> 🌐 **Dùng trực tiếp ngay tại:** **[https://thewholeai.com/zoomboardpro](https://thewholeai.com/zoomboardpro)**  
+> 🔒 **100% riêng tư:** Mọi dự án được lưu cục bộ trên trình duyệt của từng người dùng (`localStorage`), không gửi dữ liệu lên server.
+
+---
+
+## ✨ Tính năng nổi bật
+
+### 🗂️ Trang chủ Gallery dự án cục bộ
+- **Quản lý nhiều dự án** dạng thẻ Gallery hiện đại, tự động vẽ **minimap SVG siêu nhẹ** xem trước nội dung từng bảng.
+- Hỗ trợ **Tạo mới, Tìm kiếm, Sửa tên trực tiếp, Nhân bản, Xóa (xác nhận 2 nhịp)** và **tự động lưu liên tục** mỗi khi thao tác hoặc quay về Trang chủ.
+- **Nhập / Xuất tệp `.JSON`** để sao lưu hoặc chuyển dự án sang máy khác chỉ trong 1 giây.
+
+### 📊 Hệ thống Phễu Marketing & Mô phỏng chỉ số (Funnelytics Engine)
+- **4 nhóm thành phần trực quan kèm hình minh họa SVG vector sắc nét:**
+  - **Traffic:** Facebook Profile / Fanpage / Group, Meta Ads, TikTok Organic / Ads, YouTube / Shorts, Instagram, Threads, Zalo Profile / Nhóm, Google Search / SEO, Email, Livestream / Podcast, Website / LinkedIn.
+  - **Pages:** Opt-in / Lead Magnet, Quiz / Trắc nghiệm, Landing / Sales Page, VSL Page, Đặt lịch 1:1, Nhóm Zalo Chăm sóc, Webinar Zoom, Cộng đồng, Trang Cảm ơn.
+  - **Offer:** Offer Chính, Order Bump, Upsell VIP, Downsell, Tripwire, Subscription, High-Ticket Coaching 1:1.
+  - **Phễu hình thang tùy chỉnh (`2–8` tầng):** **Phễu thuận**, **Phễu ngược (Reverse Funnel)**, **Hybrid Funnel (Phễu lai đồng hồ cát)** và **Content Waterfall (Thác nội dung)**.
+- **Tính chỉ số trực tiếp (Bật/Tắt bằng phím `S`):** Tự động tính **Traffic, Đơn hàng, Chi phí Ads, Doanh thu, Lợi nhuận, CPA, ROAS, ROI** theo đơn vị **VNĐ / USD** và chế độ **So sánh Kịch bản A vs B** ngay trên lớp học.
+
+### 🧠 Bộ phần tử giảng dạy trực quan
+- **Mindmap (Sơ đồ tư duy đa màu):** Mỗi nhánh 1 màu hiện đại kèm đường cong SVG; bấm `Tab` thêm nhánh con, `Enter` thêm nhánh ngang cấp, `Backspace` khi trống để xóa.
+- **Cây phân nhánh (Sơ đồ tổ chức):** Hỗ trợ **1 hoặc nhiều đầu nhánh song song** (tối đa 6 gốc), rẽ nhánh xuống đa tầng kèm đường nối vuông góc sắc nét.
+- **Bảng dữ liệu tương tác:** Tùy chỉnh số Hàng / Cột, tô màu riêng tiêu đề cột, tiêu đề hàng, dòng xen kẽ và từng ô dữ liệu; kéo giãn khung bảng tự co giãn kín khung.
+- **So sánh Trước / Sau (`Cách cũ ❌ vs Cách mới ✅`):** Thẻ đối chiếu 2 cột rõ màu cho các bài giảng tư duy & bán hàng.
+- **Ô trắng, Sticky Notes, Hình học & Tam giác 3 góc:** Hỗ trợ **Che đáp án (Che hết / Lật từng dòng)**, chữ tự do nền dạ quang, tam giác đồng bộ màu từng dòng ở 3 góc, khung **Hình ảnh** (kéo thả / `Ctrl+V`) và khung **Video** (tự động nhúng YouTube & Google Drive).
+- **Emotion (Emoji Picker):** Bộ biểu tượng cảm xúc 4 nhóm kéo phóng to/thu nhỏ mượt mà.
+
+### 🎥 Công cụ trình chiếu chuyên biệt cho Zoom
+- **Tia Laser mờ dần (`L`)**, **Bút vẽ (`P`)**, **Bút dạ quang (`H`)**, **Cục tẩy** và chọn/xóa từng nét vẽ độc lập.
+- **Mũi tên 1 chiều & 2 chiều** chạy hiệu ứng dòng chảy, hỗ trợ **bảng chọn màu tự do** cho mọi mũi tên.
+- **Đồng hồ đếm ngược bài tập (`C`)** kèm chuông báo Web Audio.
+- **Chế độ Ẩn thanh công cụ (`T`)** phóng rộng toàn màn hình khi chia sẻ Zoom.
+- **Xuất ảnh PNG 2x** sắc nét & **Copy ảnh 2x dán thẳng vào Zalo (`Shift + C`)**.
+- **Tự động xếp chỗ không đè khối:** Mọi phần tử thêm mới tự tìm ô trống gần nhất bên cạnh khối đang thao tác.
+
+---
+
+## ⌨️ Phím tắt giảng bài nhanh trên Zoom
 
 | Phím tắt | Chức năng |
 | :--- | :--- |
-| `V` | Chọn, kéo thả & quét chọn nhiều khối |
-| `W` | Click tạo nhanh Ô trắng viết chữ |
-| `X` | Click chèn nhanh Chữ tự do (Text) |
-| `A` | Nối mũi tên dòng chảy giữa các khối |
-| `P` / `H` | Bút vẽ tự do / Bút dạ quang |
-| `L` | Tia Laser chỉ điểm trên Zoom |
-| `S` | Bật / Tắt chế độ tính chỉ số Funnel |
-| `T` | Ẩn / Hiện thanh công cụ (chế độ giảng bài Zoom) |
-| `D` | Đổi nền Tối Neon / Bảng trắng |
-| `C` | Mở / Đóng đồng hồ đếm ngược bài tập |
+| `V` | Công cụ Chọn, kéo thả & nhấp đúp sửa chữ |
+| `W` | Click tạo Ô trắng viết chữ |
+| `X` | Chèn Chữ tự do (Text) |
+| `A` | Nối mũi tên & nhập tỷ lệ chuyển đổi (%) |
+| `P` / `H` / `L` | Bút vẽ / Bút dạ quang / Tia Laser chỉ điểm |
+| `S` | Bật / Tắt chế độ Tính chỉ số Funnel |
+| `C` | Mở / Tắt đồng hồ đếm ngược bài tập |
+| `Shift + C` | **Copy ảnh bảng 2x vào Clipboard để dán thẳng vào Zalo** |
+| `T` | Ẩn / Hiện thanh công cụ (Chế độ trình chiếu Zoom) |
+| `D` | Đổi giao diện Bảng trắng / Nền tối Neon |
 | `Space` (giữ) | Kéo di chuyển bảng vô hạn |
-| `Ctrl/Cmd + C / V` | Sao chép & dán thẻ (hoặc dán ảnh từ clipboard) |
-| `Ctrl/Cmd + D` | Nhân đôi thẻ đang chọn |
-| `Ctrl/Cmd + Z` | Hoàn tác (`Shift + Z` để làm lại) |
-| `Delete` | Xóa thẻ hoặc mũi tên đang chọn |
+| `Ctrl/Cmd + Z` | Hoàn tác (`Shift` để làm lại) |
+| `Ctrl/Cmd + C / V` | Sao chép / Dán thẻ hoặc dán ảnh từ Clipboard |
+| `Ctrl/Cmd + D` | Nhân đôi phần tử đang chọn |
+| `?` | Mở bảng tra cứu phím tắt |
 
 ---
 
-## Cấu trúc dự án
+## 💻 Chạy trên máy cục bộ
+
+Dự án không cần bước build, không cần `npm install`. Chỉ cần một static server bất kỳ:
+
+```bash
+git clone https://github.com/congtien1703/zoomboard-pro.git
+cd zoomboard-pro
+python3 -m http.server 8080
+```
+
+Sau đó mở trình duyệt tại `http://localhost:8080`.
+
+---
+
+## 🏗️ Kiến trúc & Hiệu suất
 
 ```text
 zoomboard-pro/
-├── index.html      # Khung giao diện, thanh công cụ, KPI bar, modal dự án
-├── styles.css      # Dual-theme (Neon Dark / Whiteboard Light) & Responsive
-├── app.js          # Engine bảng vô hạn 60fps, kéo-thả, snap guides, bút/laser, PNG 2x
-├── simulator.js    # Engine tính toán DAG chỉ số Funnel (Traffic -> ROAS/ROI)
-├── templates.js    # Danh mục thành phần & bộ icon SVG thương hiệu
-└── vercel.json     # Cấu hình rewrites /zoomboardpro & security headers
+├── index.html            # Giao diện Trang chủ Gallery, Topbar, Stage, Modals & SEO Meta
+├── styles.css            # Hệ thống giao diện Light/Neon, Responsive & Typography tiếng Việt
+├── app.js                # Core engine 60fps, rAF batching, SVG arrows, Mindmap, Org Chart, PNG 2x
+├── templates.js          # Danh mục thành phần, SVG wireframes & Icons nền tảng
+├── simulator.js          # Bộ tính toán chỉ số phễu Marketing (Traffic, CPA, ROAS, ROI)
+├── manifest.webmanifest  # Metadata ứng dụng web
+├── icon.svg              # Biểu tượng vector
+├── vercel.json           # Cấu hình Headers bảo mật (CSP, X-Frame-Options) & Routing
+├── SECURITY.md           # Chính sách bảo mật
+├── CONTRIBUTING.md       # Hướng dẫn đóng góp
+└── LICENSE               # Giấy phép mã nguồn mở MIT
 ```
 
-## Chạy cục bộ (Local Development)
+- **Tối ưu 60fps:** Cập nhật mũi tên theo độ phức tạp $O(\text{degree})$ khi kéo thẻ, gộp đo kích thước trong `requestAnimationFrame`, cập nhật màu mũi tên trực tiếp $O(1)$ không rebuild DOM, và không dùng `will-change: transform` trên stage để giữ chữ sắc nét tuyệt đối khi phóng to `250%`.
 
-Không cần cài đặt thư viện hay bước build:
+---
 
-```bash
-python3 -m http.server 8765
-# Mở trình duyệt tại http://localhost:8765
-```
+## 🔒 Quyền riêng tư & Bảo mật
 
-## Triển khai (Vercel)
+- **Local-First 100%:** Toàn bộ bảng giảng dạy lưu cục bộ trên `localStorage` của trình duyệt người dùng, không thu thập dữ liệu, không theo dõi, không gửi nội dung lên máy chủ ngoài.
+- **Bảo vệ nhiều lớp:** Áp dụng `Content-Security-Policy` chặt, `X-Frame-Options: SAMEORIGIN`, `sandbox` cho iframe video, lọc XSS (`sanitizeRichHtml`), chặn prototype pollution (`safeJsonParse`) và kiểm tra chặt định dạng dữ liệu khi nhập `.JSON`.
+- Chi tiết xem tại [SECURITY.md](./SECURITY.md).
 
-Dự án deploy dạng Static Site lên Vercel (`https://zoomboard-pro.vercel.app`) và được gắn subpath `/zoomboardpro` trên `thewholeai.com` thông qua `vercel.json` rewrites.
+---
 
-```bash
-vercel --prod
-```
+## 🤝 Đóng góp & Giấy phép
+
+Mọi ý kiến đóng góp, báo lỗi hoặc đề xuất tính năng mới đều được chào đón! Vui lòng xem [CONTRIBUTING.md](./CONTRIBUTING.md) hoặc mở [Issue mới](https://github.com/congtien1703/zoomboard-pro/issues).
+
+Phát hành theo giấy phép **[MIT License](./LICENSE)** — miễn phí sử dụng, tùy biến và chia sẻ cho cộng đồng giảng dạy & Marketing.
+
+<div align="center">
+  <sub>Xây dựng bởi <b>The Whole AI</b> · Trải nghiệm trực tuyến tại <a href="https://thewholeai.com/zoomboardpro">thewholeai.com/zoomboardpro</a></sub>
+</div>
