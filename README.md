@@ -4,6 +4,8 @@
 
 **Bảng trắng vô hạn 60fps dành riêng cho giảng dạy Marketing, vẽ Phễu bán hàng, Mindmap & Sơ đồ tổ chức trực tiếp trên Zoom**
 
+🌐 **Ngôn ngữ / Language:** **🇻🇳 Tiếng Việt** | [🇬🇧 English](./README.en.md)
+
 [![Live Demo](https://img.shields.io/badge/🚀_Trải_nghiệm_Live-thewholeai.com%2Fzoomboardpro-0284c7?style=for-the-badge)](https://thewholeai.com/zoomboardpro)
 [![License: MIT](https://img.shields.io/badge/License-MIT-16a34a?style=for-the-badge)](./LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-0_Vanilla_JS-7c3aed?style=for-the-badge)](#-kiến-trúc--hiệu-suất)
